@@ -261,7 +261,7 @@ elif bolum == BOLUMLER[4]:
     dag["oran"] = (dag["yorum"] / dag["yorum"].sum() * 100).round(1)
     c1, c2 = st.columns([2, 1])
     c1.altair_chart(alt.Chart(dag).mark_bar().encode(
-        x=alt.X("sınıf", sort=SIRA, title=None), y=alt.Y("yorum", title="Yorum sayısı"),
+        x=alt.X("sınıf", sort=SIRA, title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("yorum", title="Yorum sayısı"),
         color=alt.Color("sınıf", scale=RENK_OLCEGI, legend=None),
         tooltip=["sınıf", "yorum", "oran"]).properties(height=280), width="stretch")
     c2.dataframe(dag, hide_index=True)
@@ -344,7 +344,7 @@ elif bolum == BOLUMLER[5]:
                            "farklı kelime": [sz["ham"], sz["stopword_sonrasi"], sz["stemming_sonrasi"]]})
     c1, c2 = st.columns([2, 1])
     c1.altair_chart(alt.Chart(sozluk).mark_bar(color="#264653").encode(
-        x=alt.X("aşama", sort=None, title=None), y=alt.Y("farklı kelime", title="Sözlük büyüklüğü"),
+        x=alt.X("aşama", sort=None, title=None, axis=alt.Axis(labelAngle=0)), y=alt.Y("farklı kelime", title="Sözlük büyüklüğü"),
         tooltip=["aşama", "farklı kelime"]).properties(height=260), width="stretch")
     azalma = (1 - sz["stemming_sonrasi"] / sz["ham"]) * 100
     c2.metric("Stemming ile sözlük küçülmesi", f"%{azalma:.0f}")
@@ -460,16 +460,20 @@ elif bolum == BOLUMLER[8]:
     st.subheader("6 modelin karşılaştırması (test verisi)")
     goster = tablo.copy()
     goster.insert(0, "Sıra", range(1, len(goster) + 1))
-    st.dataframe(goster.round(4).style.highlight_max(subset=["Accuracy", "Precision", "Recall", "F1"],
-                                                     color="#cdeee9"), hide_index=True, width="stretch")
+    st.dataframe(goster.style.highlight_max(subset=["Accuracy", "Precision", "Recall", "F1"], color="#cdeee9")
+                 .format({"Accuracy": "{:.4f}", "Precision": "{:.4f}", "Recall": "{:.4f}", "F1": "{:.4f}",
+                          "Eğitim süresi (sn)": "{:.1f}"}), hide_index=True, width="stretch")
     uzun = tablo.assign(model=tablo["Temsil"] + " + " + tablo["Model"]).melt(
         id_vars="model", value_vars=["Accuracy", "Precision", "Recall", "F1"], var_name="ölçüt", value_name="skor")
+    sira_modeller = list(goster["Temsil"] + " + " + goster["Model"])
     st.altair_chart(alt.Chart(uzun).mark_bar(clip=True).encode(
-        x=alt.X("skor", scale=alt.Scale(domain=[0.75, 0.81]), title="Skor (eksen 0,75'ten başlıyor)"),
-        y=alt.Y("ölçüt", title=None), color=alt.Color("ölçüt", legend=None),
-        row=alt.Row("model", sort=list(goster["Temsil"] + " + " + goster["Model"]), title=None,
-                    header=alt.Header(labelAngle=0, labelAlign="left")),
-        tooltip=["model", "ölçüt", alt.Tooltip("skor", format=".4f")]).properties(height=70, width=500))
+        x=alt.X("model", sort=sira_modeller, title=None, axis=alt.Axis(labelAngle=0, labelLimit=150)),
+        xOffset=alt.XOffset("ölçüt", sort=["Accuracy", "Precision", "Recall", "F1"]),
+        y=alt.Y("skor", scale=alt.Scale(domain=[0.76, 0.80]), title="Skor (eksen 0,76'dan başlıyor)"),
+        color=alt.Color("ölçüt", sort=["Accuracy", "Precision", "Recall", "F1"],
+                        legend=alt.Legend(orient="top", title=None)),
+        tooltip=["model", "ölçüt", alt.Tooltip("skor", format=".4f")]).properties(height=340),
+        width="stretch")
     st.write("👉 **TF-IDF + Lojistik Regresyon** en iyi. TF-IDF her algoritmada BoW'dan iyi ya da eşit. "
              "İlk 4 model arasındaki fark çok küçük (< 0,004); **Naive Bayes** 3 saniyede eğitilip neredeyse "
              "aynı başarıya ulaşıyor.")
