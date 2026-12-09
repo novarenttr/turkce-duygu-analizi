@@ -1,0 +1,6 @@
+# eda.py her çalıştığında yeniden üretilir (47 MB, GitHub'a gerek yok)
+data/temiz_veri.csv
+__pycache__/
+*.pyc
+.venv/
+.DS_Store

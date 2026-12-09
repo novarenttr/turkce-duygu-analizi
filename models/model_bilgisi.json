@@ -1,0 +1,65 @@
+{
+  "temsil": "TF-IDF",
+  "model": "Lojistik Regresyon",
+  "test_skorlari": {
+    "Accuracy": 0.7971,
+    "Precision": 0.7963,
+    "Recall": 0.7953,
+    "F1": 0.7954
+  },
+  "egitim_boyutu": 109295,
+  "test_boyutu": 27324,
+  "etkili_kelimeler": {
+    "olumlu": [
+      "harik",
+      "küçük değil",
+      "yumuşacık",
+      "mükemmel",
+      "çok güzel",
+      "teşekkür",
+      "muhteşe",
+      "çok iyi",
+      "tırnak",
+      "çok memn",
+      "maskar",
+      "yetiyor",
+      "doğal",
+      "indir",
+      "dayanılmayacak"
+    ],
+    "notr": [
+      "ama",
+      "fakat",
+      "biraz",
+      "ortala",
+      "ancak",
+      "güzel",
+      "pek",
+      "diyeme",
+      "çok beğenmedi",
+      "dış",
+      "kötü değil",
+      "idar",
+      "iyi kötü",
+      "orta",
+      "eh"
+    ],
+    "olumsuz": [
+      "kumaş",
+      "beğenmedi",
+      "iade",
+      "berbat",
+      "kötü",
+      "tavsi etmiyor",
+      "almay",
+      "dar",
+      "memn kalmadı",
+      "hiç",
+      "beden",
+      "kalıp",
+      "değil",
+      "çok kötü",
+      "bede"
+    ]
+  }
+}

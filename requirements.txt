@@ -1,0 +1,9 @@
+pandas
+numpy
+scikit-learn==1.10.0
+snowballstemmer
+joblib
+matplotlib
+seaborn
+wordcloud
+streamlit

@@ -1,0 +1,11 @@
+En iyi model: TF-IDF + Lojistik Regresyon
+
+              precision    recall  f1-score   support
+
+      olumlu     0.8203    0.8653    0.8422      9476
+        notr     0.7126    0.7060    0.7093      8813
+     olumsuz     0.8561    0.8145    0.8348      9035
+
+    accuracy                         0.7971     27324
+   macro avg     0.7963    0.7953    0.7954     27324
+weighted avg     0.7974    0.7971    0.7969     27324

@@ -1,0 +1,37 @@
+Ham veri boyutu: 150000 satır, 3 sütun ['id', 'score', 'review']
+Eksik değer sayısı:
+id        0
+etiket    0
+yorum     0
+Temizlik sonrası boş kalan yorum (sadece emoji/sayı vb.): 60
+Farklı etiketlerle tekrar eden (çelişkili) metin sayısı: 1050
+Silinen tekrar eden yorum sayısı: 3724
+Temiz veri boyutu: 136619 yorum
+Ön işleme sonrası kalan yorum: 136619  -> temiz_veri.csv kaydedildi
+Sınıf dağılımı:
+etiket
+olumlu     47380
+notr       44066
+olumsuz    45173
+Sınıf oranları (%):
+etiket
+olumlu     34.7
+notr       32.3
+olumsuz    33.1
+Kelime sayısı istatistikleri (sınıfa göre):
+           count  mean   std  min  25%   50%   75%    max
+etiket                                                   
+olumlu   47380.0  13.7  10.7  1.0  7.0  11.0  17.0  200.0
+notr     44066.0  12.0  10.0  1.0  6.0   9.0  15.0  279.0
+olumsuz  45173.0  12.2  10.1  1.0  6.0   9.0  16.0  209.0
+Karakter sayısı istatistikleri (sınıfa göre):
+           count  mean   std  min   25%   50%    75%     max
+etiket                                                      
+olumlu   47380.0  96.6  77.0  7.0  50.0  74.0  120.0  1433.0
+notr     44066.0  82.1  71.0  4.0  38.0  61.0  103.0  1993.0
+olumsuz  45173.0  83.2  70.4  4.0  37.0  62.0  106.0  1458.0
+Farklı kelime (kelime dağarcığı) sayısı: 76039
+Tüm veride en sık 20 kelime: çok(64282), güzel(30856), ürün(30681), ama(28792), değil(16220), iyi(15977), hiç(10981), kokusu(10819), geldi(10453), tavsiye(9526), aldım(9199), yok(8059), uygun(7646), ilk(6985), kullanıyorum(6958), küçük(6559), kötü(6490), sonra(6356), fakat(6026), kesinlikle(6022)
+olumlu en sık 15: çok(28841), güzel(14728), ürün(14198), iyi(7605), ama(6200), tavsiye(5121), uygun(4421), kokusu(4409), kullanıyorum(4221), ederim(4195), gayet(4024), harika(3836), ilk(3742), aldım(3649), geldi(3545)
+notr en sık 15: çok(17000), ama(15556), güzel(12176), ürün(8184), değil(6599), iyi(6064), kokusu(4598), biraz(3764), fakat(3379), geldi(3375), küçük(2643), yok(2537), aldım(2507), pek(2378), uygun(2230)
+olumsuz en sık 15: çok(18441), hiç(8328), ürün(8299), değil(8038), ama(7036), kötü(5294), beğenmedim(4897), iade(4255), güzel(3952), geldi(3533), yok(3526), tavsiye(3448), aldım(3043), almayın(2719), kesinlikle(2677)
