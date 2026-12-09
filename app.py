@@ -112,10 +112,9 @@ if bolum == BOLUMLER[0]:
     k[3].metric("En iyi doğruluk", f"%{en_iyi_skor['Accuracy'] * 100:.1f}")
 
     st.subheader("Proje akışı")
-    adimlar = ["📥 Veri\n(150 bin yorum)", "🧹 Temizleme", "✂️ Tokenization\nstop words\nstemming",
-               "🔢 BoW / TF-IDF", "🤖 6 model", "📏 Ölçütler\nkarşılaştırma", "🆕 Yeni metin\ntahmini"]
-    for kol, adim in zip(st.columns(len(adimlar)), adimlar):
-        kol.info(adim)
+    st.markdown("📥 **Veri** (150 bin yorum) → 🧹 **Temizleme** → ✂️ **Tokenization, stop words, "
+                "stemming** → 🔢 **BoW / TF-IDF** → 🤖 **6 model** → 📏 **Ölçütler ve karşılaştırma** → "
+                "🆕 **Yeni metin tahmini**")
 
     st.subheader("Hocanın istediği çalışmalar: kontrol listesi")
     st.caption("Proje dosyası, Proje 2 (NLP) › 'Proje kapsamında yapılması beklenen çalışmalar'. "
