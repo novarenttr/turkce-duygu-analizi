@@ -6,9 +6,8 @@ Bilgisayarda çalıştırma (proje klasöründen):
     streamlit run app.py          -> tarayıcıda http://localhost:8501 açılır
 
 Sayfa düzeni: en üstte tanıtım alanı ve "hemen deneyin" kutusu, altında sekmeler.
-Sekmelerdeki 10 bölüm, hocanın proje dosyasındaki "Proje kapsamında yapılması
-beklenen çalışmalar" maddeleriyle birebir aynıdır. Her bölümün başında
-karşıladığı madde yazar. "Proje" sekmesinde tüm maddelerin kontrol listesi var.
+Sekmelerde projenin 10 adımı sırayla anlatılır (problem, veri, temizleme, EDA,
+ön işleme, temsil, algoritmalar, performans, yeni metin testi, sonuçlar).
 Her bölüm bir fonksiyondur (bolum_1, bolum_2 ...); en alttaki SAYFA DÜZENİ
 kısmı hangi bölümün hangi sekmede görüneceğini belirler.
 
@@ -61,11 +60,6 @@ bilgi, site, tablo = bilgileri_yukle()
 en_iyi = bilgi["en_iyi"]
 en_iyi_skor = bilgi["modeller"][0]["test_skorlari"]
 MODEL_ADLARI = [f"{m['temsil']} + {m['model']}" for m in bilgi["modeller"]]
-
-
-def madde(metin):
-    """Bölümün hocanın hangi maddesini karşıladığını gösteren kutu."""
-    st.success(f"📌 **Hocanın maddesi:** {metin}")
 
 
 def grafik(dosya, aciklama):
@@ -143,45 +137,9 @@ def ust_kisim():
                 st.caption(" · ".join(f"{EMOJI[k]} {k} %{s[k] * 100:.0f}" for k in SIRA))
 
 # ================================================================ ANA SAYFA
-def bolum_0():
-    st.subheader("Hocanın istediği çalışmalar: kontrol listesi")
-    st.caption("Proje dosyası, Proje 2 (NLP) › 'Proje kapsamında yapılması beklenen çalışmalar'. "
-               "Yukarıdaki sekmelerden ilgili bölüme gidebilirsiniz.")
-    st.table(pd.DataFrame({
-        "Hocanın maddesi": [
-            "Problemin ve proje amacının tanımlanması",
-            "Uygun bir metinsel veri setinin bulunması",
-            "Metin temizleme ve veri ön işleme işlemlerinin gerçekleştirilmesi",
-            "Kelime sıklıkları, metin uzunlukları ve veri dağılımlarının incelenmesi",
-            "Tokenization, stop words, stemming veya lemmatization",
-            "TF-IDF, Bag of Words veya Embedding ile sayısal temsil",
-            "Tercihe bağlı bir algoritmanın veya model yaklaşımının uygulanması",
-            "Performans ölçütlerinin hesaplanması ve modellerin karşılaştırılması",
-            "Yeni metinler üzerinde modelin test edilmesi",
-            "Sonuçların görselleştirilmesi ve yorumlanması",
-        ],
-        "Projede ne yapıldı?": [
-            "E-ticaret yorumlarını 3 duygu sınıfına ayırma; işletme için önemi",
-            "TRSAv1: 150.000 Türkçe e-ticaret yorumu, kaynak linki ve makalesiyle",
-            "Eksik/boş/çelişkili/tekrar eden veri temizliği; link, emoji, sayı, noktalama silme",
-            "Sınıf dağılımı, kelime/karakter uzunlukları, en sık kelimeler, kelime bulutları",
-            "Tokenization + Türkçe stop word listesi + Snowball stemming (+ stemming deneyi)",
-            "Bag of Words ve TF-IDF (tek kelime + ikili kelime grupları)",
-            "Naive Bayes, Lojistik Regresyon, Doğrusal SVM (2 temsil × 3 = 6 model)",
-            "Accuracy, Precision, Recall, F1, karışıklık matrisi; 6 model karşılaştırıldı",
-            "Yazılan her yeni yorum 6 modelden biriyle ya da hepsiyle test ediliyor",
-            "Grafikler, etkili kelimeler, hata analizi, işletme önerileri, sınırlılıklar",
-        ],
-        "Sitedeki sekme": ["Proje", "Veri seti", "Ön işleme", "Keşifsel analiz", "Ön işleme",
-                           "Temsil ve modeller", "Temsil ve modeller", "Performans", "Yeni metin testi",
-                           "Sonuçlar"],
-        "Durum": ["✅"] * 10,
-    }))
-
 # ================================================================ 1
 def bolum_1():
     st.header("1. Problem ve amaç")
-    madde("Problemin ve proje amacının tanımlanması")
     sol, sag = st.columns([3, 2])
     with sol:
         st.subheader("Problem")
@@ -212,7 +170,6 @@ def bolum_1():
 # ================================================================ 2
 def bolum_2():
     st.header("2. Veri seti")
-    madde("Uygun bir metinsel veri setinin bulunması")
     k = st.columns(4)
     k[0].metric("Toplam yorum", "150.000")
     k[1].metric("😊 Olumlu", "50.000")
@@ -227,7 +184,7 @@ elle etiketlenmiş ürün yorumları. Türkçe NLP çalışmaları için akademi
   reviews on Turkish e-commerce websites. *Journal of Information Science, 49*(6), 1711–1725.
   [doi.org/10.1177/01655515221074328](https://doi.org/10.1177/01655515221074328)
 
-**Neden bu veri seti?** Türkçe, gerçek müşteri yorumu, 3 sınıflı (hocanın tanımıyla birebir) ve
+**Neden bu veri seti?** Türkçe, gerçek müşteri yorumu, 3 sınıflı (olumlu / nötr / olumsuz) ve
 sınıflar dengeli (her sınıftan eşit sayıda), bu yüzden model bir sınıfa kayırmacılık yapmaz.
 """)
     st.subheader("Değişkenler")
@@ -249,7 +206,6 @@ sınıflar dengeli (her sınıftan eşit sayıda), bu yüzden model bir sınıfa
 # ================================================================ 3
 def bolum_3():
     st.header("3. Metin temizleme ve ön işleme")
-    madde("Metin temizleme ve veri ön işleme işlemlerinin gerçekleştirilmesi")
     t = site["temizlik"]
     st.subheader("A) Eksik, hatalı ve tekrar eden veriler")
     k = st.columns(5)
@@ -288,7 +244,6 @@ def bolum_3():
 # ================================================================ 4
 def bolum_4():
     st.header("4. Kelime sıklıkları, metin uzunlukları ve dağılımlar")
-    madde("Kelime sıklıkları, metin uzunlukları ve veri dağılımlarının incelenmesi")
 
     st.subheader("A) Veri dağılımı: sınıflar dengeli mi?")
     dag = pd.DataFrame({"sınıf": SIRA, "yorum": [site["sinif_sayilari"][s] for s in SIRA]})
@@ -341,7 +296,6 @@ def bolum_4():
 # ================================================================ 5
 def bolum_5():
     st.header("5. Tokenization, stop words, stemming")
-    madde("Tokenization, stop words, stemming veya lemmatization gibi probleme uygun tekniklerin kullanılması")
     c = st.columns(3)
     with c[0]:
         st.subheader("✂️ Tokenization")
@@ -396,7 +350,6 @@ def bolum_5():
 # ================================================================ 6
 def bolum_6():
     st.header("6. Metinlerin sayısal temsili (BoW / TF-IDF)")
-    madde("TF-IDF, Bag of Words veya Embedding gibi yöntemlerle metinlerin sayısal olarak temsil edilmesi")
     st.write("Makine öğrenmesi modelleri metni değil **sayıyı** anlar. Her yorum, sözlükteki her kelime "
              "için bir sayı içeren uzun bir vektöre dönüştürülür. İki yöntem karşılaştırıldı:")
     c1, c2 = st.columns(2)
@@ -436,13 +389,12 @@ def bolum_6():
                      .style.background_gradient(cmap="Greens", axis=None), width="stretch")
         st.caption("Her yorumda geçen kelimelerin TF-IDF değeri düşük, sadece bir yorumda geçenlerin yüksek.")
     st.info("**Embedding** (Word2Vec, BERT vb.) kelimeleri anlam taşıyan yoğun vektörlerle temsil eder. "
-            "Hoca ‘TF-IDF, BoW veya Embedding’ dediği için bu projede BoW ve TF-IDF seçildi; "
+            "Bu projede daha hızlı ve yorumlanabilir oldukları için BoW ve TF-IDF seçildi; "
             "embedding tabanlı BERTurk gelecek çalışma olarak önerildi.")
 
 # ================================================================ 7
 def bolum_7():
     st.header("7. Algoritmalar")
-    madde("Tercihe bağlı bir algoritmanın veya model yaklaşımının uygulanması")
     k = st.columns(3)
     k[0].metric("Eğitim verisi (%80)", f"{bilgi['egitim_boyutu']:,}".replace(",", "."))
     k[1].metric("Test verisi (%20)", f"{bilgi['test_boyutu']:,}".replace(",", "."))
@@ -484,7 +436,6 @@ tahmin = pipe.predict(test_metinleri)             # test""", language="python")
 # ================================================================ 8
 def bolum_8():
     st.header("8. Performans ölçütleri ve model karşılaştırması")
-    madde("Probleme uygun performans ölçütlerinin hesaplanması ve modellerin karşılaştırılması")
     with st.expander("📖 Ölçütler ne anlama geliyor?", expanded=True):
         st.markdown("""
 | Ölçüt | Formül | Soru |
@@ -541,7 +492,6 @@ def bolum_8():
 # ================================================================ 9
 def bolum_9():
     st.header("9. Yeni metinlerde test")
-    madde("Yeni metinler üzerinde modelin test edilmesi")
     st.write("Aşağıya veri setinde **olmayan** yeni yorumlar yazın. Model önce metni aynı ön işleme "
              "adımlarından geçirir, sonra her sınıfın olasılığını hesaplar.")
     hazir = {
@@ -590,7 +540,6 @@ def bolum_9():
 # ================================================================ 10
 def bolum_10():
     st.header("10. Sonuçların görselleştirilmesi ve yorumlanması")
-    madde("Elde edilen sonuçların görselleştirilmesi ve yorumlanması")
     st.subheader("A) Model hangi kelimelere bakıyor?")
     grafik("7_etkili_kelimeler.png", "Lojistik regresyonda her sınıfı en çok belirleyen 15 ifade (model ağırlıkları)")
     st.write("👉 Model mantıklı kelimeler öğrenmiş: **olumlu** → harika, mükemmel, çok güzel; **olumsuz** → "
@@ -642,8 +591,6 @@ SEKMELER = st.tabs(["🏠 Proje", "📚 Veri seti", "🧹 Ön işleme", "📊 Ke
                     "🔢 Temsil ve modeller", "📏 Performans", "🆕 Yeni metin testi", "💡 Sonuçlar"])
 with SEKMELER[0]:
     bolum_1()
-    st.divider()
-    bolum_0()
 with SEKMELER[1]:
     bolum_2()
 with SEKMELER[2]:
