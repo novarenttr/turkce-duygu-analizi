@@ -84,7 +84,7 @@ def tahmin_tablosu(model, metinler):
 st.markdown("""
 <style>
 [data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none;}
-.block-container {padding-top: 1.5rem; max-width: 1250px;}
+.block-container {padding-top: 3.2rem; max-width: 1250px;}
 .hero {background: linear-gradient(135deg, #264653 0%, #2a9d8f 100%); color: white;
        padding: 2.4rem 2.6rem; border-radius: 18px; margin-bottom: 1.2rem;}
 .hero h1 {color: white; font-size: 2.4rem; margin: 0 0 .4rem 0; padding: 0;}
