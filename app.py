@@ -5,9 +5,12 @@ app.py  -  Duygu analizi projesinin web sitesi (Streamlit)
 Bilgisayarda çalıştırma (proje klasöründen):
     streamlit run app.py          -> tarayıcıda http://localhost:8501 açılır
 
-Sitenin bölümleri, hocanın proje dosyasındaki "Proje kapsamında yapılması
+Sayfa düzeni: en üstte tanıtım alanı ve "hemen deneyin" kutusu, altında sekmeler.
+Sekmelerdeki 10 bölüm, hocanın proje dosyasındaki "Proje kapsamında yapılması
 beklenen çalışmalar" maddeleriyle birebir aynıdır. Her bölümün başında
-karşıladığı madde yazar. Açılış sayfasında tüm maddelerin kontrol listesi var.
+karşıladığı madde yazar. "Proje" sekmesinde tüm maddelerin kontrol listesi var.
+Her bölüm bir fonksiyondur (bolum_1, bolum_2 ...); en alttaki SAYFA DÜZENİ
+kısmı hangi bölümün hangi sekmede görüneceğini belirler.
 
 Site, ağır hesapları kendisi yapmaz. src/eda.py ve src/model_egitimi.py
 çalışınca ürettikleri dosyaları okur:
@@ -36,7 +39,8 @@ EMOJI = {"olumlu": "😊", "notr": "😐", "olumsuz": "😞"}
 RENK = {"olumlu": "#2a9d8f", "notr": "#8d99ae", "olumsuz": "#e76f51"}
 RENK_OLCEGI = alt.Scale(domain=SIRA, range=[RENK[s] for s in SIRA])
 
-st.set_page_config(page_title="Türkçe Duygu Analizi", page_icon="💬", layout="wide")
+st.set_page_config(page_title="Türkçe Duygu Analizi", page_icon="💬", layout="wide",
+                   initial_sidebar_state="collapsed")
 
 
 # --------------------------------------------------------------- Yükleme
@@ -75,50 +79,74 @@ def tahmin_tablosu(model, metinler):
     return olas
 
 
-# --------------------------------------------------------------- Menü
-BOLUMLER = [
-    "🏠 Ana sayfa ve kontrol listesi",
-    "1. Problem ve amaç",
-    "2. Veri seti",
-    "3. Metin temizleme ve ön işleme",
-    "4. Kelime sıklıkları, uzunluklar, dağılımlar",
-    "5. Tokenization, stop words, stemming",
-    "6. Sayısal temsil (BoW / TF-IDF)",
-    "7. Algoritmalar",
-    "8. Performans ölçütleri ve karşılaştırma",
-    "9. Yeni metinlerde test",
-    "10. Görselleştirme ve yorum",
-]
-st.sidebar.title("💬 Duygu Analizi")
-st.sidebar.caption("İşletme Analitiği 2026-27 Güz · Proje 2: NLP")
-bolum = st.sidebar.radio("Bölümler", BOLUMLER)
-st.sidebar.divider()
-st.sidebar.metric("En iyi model", f"{en_iyi['temsil']} + LR" if "Lojistik" in en_iyi["model"]
-                  else f"{en_iyi['temsil']} + {en_iyi['model']}")
-st.sidebar.metric("Test doğruluğu", f"%{en_iyi_skor['Accuracy'] * 100:.1f}")
-st.sidebar.metric("Macro F1", f"{en_iyi_skor['F1']:.3f}")
 
-st.title("Türkçe E-Ticaret Yorumlarında Duygu Analizi")
-st.caption("Yorumları **olumlu 😊 / nötr 😐 / olumsuz 😞** olarak sınıflandıran makine öğrenmesi projesi")
-st.header(bolum)
+# --------------------------------------------------------------- Görünüm (CSS)
+st.markdown("""
+<style>
+[data-testid="stSidebar"], [data-testid="stSidebarCollapsedControl"] {display: none;}
+.block-container {padding-top: 1.5rem; max-width: 1250px;}
+.hero {background: linear-gradient(135deg, #264653 0%, #2a9d8f 100%); color: white;
+       padding: 2.4rem 2.6rem; border-radius: 18px; margin-bottom: 1.2rem;}
+.hero h1 {color: white; font-size: 2.4rem; margin: 0 0 .4rem 0; padding: 0;}
+.hero p {color: #e6f4f1; font-size: 1.1rem; margin: 0;}
+.hero .etiket {display: inline-block; background: rgba(255,255,255,.18); padding: .2rem .7rem;
+               border-radius: 99px; font-size: .85rem; margin-bottom: .8rem;}
+.kartlar {display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 1.4rem 0 0 0;}
+.kart {background: rgba(255,255,255,.12); border-radius: 14px; padding: 1rem 1.2rem;}
+.kart b {display: block; font-size: 1.9rem; color: white;}
+.kart span {font-size: .9rem; color: #d7efea;}
+.demo {background: #f3f6f8; border-radius: 16px; padding: 1.4rem 1.6rem 0.6rem 1.6rem; margin-bottom: 1rem;}
+.sonuc {border-radius: 14px; padding: 1.1rem 1.4rem; color: white; font-size: 1.5rem; font-weight: 700;}
+.stTabs [data-baseweb="tab-list"] {gap: .3rem; flex-wrap: wrap;}
+.stTabs [data-baseweb="tab"] {background: #f3f6f8; border-radius: 10px 10px 0 0; padding: .6rem 1rem;
+                              font-weight: 600;}
+.stTabs [aria-selected="true"] {background: #2a9d8f; color: white;}
+[data-testid="stMetric"] {background: #f3f6f8; border-radius: 12px; padding: .8rem 1rem;}
+footer {visibility: hidden;}
+@media (max-width: 800px) {.kartlar {grid-template-columns: repeat(2, 1fr);} .hero h1 {font-size: 1.7rem;}}
+</style>
+""", unsafe_allow_html=True)
 
+
+def ust_kisim():
+    """Sayfanın en üstü: tanıtım alanı (hero) + hemen deneme kutusu."""
+    st.markdown(f"""
+<div class="hero">
+  <div class="etiket">İşletme Analitiği · 2026-2027 Güz · Proje 2: Doğal Dil İşleme</div>
+  <h1>💬 Türkçe Yorumlarda Duygu Analizi</h1>
+  <p>E-ticaret ürün yorumlarını makine öğrenmesiyle <b>olumlu 😊</b>, <b>nötr 😐</b> ve
+     <b>olumsuz 😞</b> olarak otomatik sınıflandıran bir proje.</p>
+  <div class="kartlar">
+    <div class="kart"><b>150.000</b><span>Türkçe ürün yorumu</span></div>
+    <div class="kart"><b>6</b><span>model karşılaştırıldı</span></div>
+    <div class="kart"><b>%{en_iyi_skor['Accuracy'] * 100:.1f}</b><span>en iyi doğruluk</span></div>
+    <div class="kart"><b>{en_iyi_skor['F1']:.3f}</b><span>macro F1 skoru</span></div>
+  </div>
+</div>
+""", unsafe_allow_html=True)
+
+    with st.container(border=True):
+        st.subheader("✍️ Hemen deneyin: bir ürün yorumu yazın")
+        c1, c2 = st.columns([3, 2], vertical_alignment="center")
+        with c1:
+            yorum = st.text_input("Yorum", "Ürün güzel ama kargo çok geç geldi",
+                                  label_visibility="collapsed", key="hizli_yorum")
+            st.caption(f"Model: {en_iyi['temsil']} + {en_iyi['model']} (en iyi model) · "
+                       "Enter'a basınca sonuç güncellenir · 6 modelle denemek için 'Yeni metin testi' sekmesi")
+        with c2:
+            if yorum.strip():
+                s = tahmin_tablosu(modeli_yukle(en_iyi["dosya"]), [yorum]).iloc[0]
+                t = s["tahmin"]
+                st.markdown(f'<div class="sonuc" style="background:{RENK[t]}">{EMOJI[t]} {t.upper()} '
+                            f'<span style="font-weight:400;font-size:1rem">· %{s[t] * 100:.0f} olasılık</span></div>',
+                            unsafe_allow_html=True)
+                st.caption(" · ".join(f"{EMOJI[k]} {k} %{s[k] * 100:.0f}" for k in SIRA))
 
 # ================================================================ ANA SAYFA
-if bolum == BOLUMLER[0]:
-    k = st.columns(4)
-    k[0].metric("Yorum (ham veri)", f"{site['ham_satir']:,}".replace(",", "."))
-    k[1].metric("Temizlik sonrası", f"{site['temiz_satir']:,}".replace(",", "."))
-    k[2].metric("Denenen model", "6")
-    k[3].metric("En iyi doğruluk", f"%{en_iyi_skor['Accuracy'] * 100:.1f}")
-
-    st.subheader("Proje akışı")
-    st.markdown("📥 **Veri** (150 bin yorum) → 🧹 **Temizleme** → ✂️ **Tokenization, stop words, "
-                "stemming** → 🔢 **BoW / TF-IDF** → 🤖 **6 model** → 📏 **Ölçütler ve karşılaştırma** → "
-                "🆕 **Yeni metin tahmini**")
-
+def bolum_0():
     st.subheader("Hocanın istediği çalışmalar: kontrol listesi")
     st.caption("Proje dosyası, Proje 2 (NLP) › 'Proje kapsamında yapılması beklenen çalışmalar'. "
-               "Sol menüden ilgili bölüme gidebilirsiniz.")
+               "Yukarıdaki sekmelerden ilgili bölüme gidebilirsiniz.")
     st.table(pd.DataFrame({
         "Hocanın maddesi": [
             "Problemin ve proje amacının tanımlanması",
@@ -144,12 +172,15 @@ if bolum == BOLUMLER[0]:
             "Yazılan her yeni yorum 6 modelden biriyle ya da hepsiyle test ediliyor",
             "Grafikler, etkili kelimeler, hata analizi, işletme önerileri, sınırlılıklar",
         ],
-        "Sitedeki bölüm": [f"{i}" for i in range(1, 11)],
+        "Sitedeki sekme": ["Proje", "Veri seti", "Ön işleme", "Keşifsel analiz", "Ön işleme",
+                           "Temsil ve modeller", "Temsil ve modeller", "Performans", "Yeni metin testi",
+                           "Sonuçlar"],
         "Durum": ["✅"] * 10,
     }))
 
 # ================================================================ 1
-elif bolum == BOLUMLER[1]:
+def bolum_1():
+    st.header("1. Problem ve amaç")
     madde("Problemin ve proje amacının tanımlanması")
     sol, sag = st.columns([3, 2])
     with sol:
@@ -179,7 +210,8 @@ elif bolum == BOLUMLER[1]:
             st.write(f"{EMOJI[e]} *“{ornek}”* → **{e}**")
 
 # ================================================================ 2
-elif bolum == BOLUMLER[2]:
+def bolum_2():
+    st.header("2. Veri seti")
     madde("Uygun bir metinsel veri setinin bulunması")
     k = st.columns(4)
     k[0].metric("Toplam yorum", "150.000")
@@ -215,7 +247,8 @@ sınıflar dengeli (her sınıftan eşit sayıda), bu yüzden model bir sınıfa
             "Kelimelerden yorumların çoğunun kozmetik/kişisel bakım ve giyim ürünlerine ait olduğu anlaşılıyor.")
 
 # ================================================================ 3
-elif bolum == BOLUMLER[3]:
+def bolum_3():
+    st.header("3. Metin temizleme ve ön işleme")
     madde("Metin temizleme ve veri ön işleme işlemlerinin gerçekleştirilmesi")
     t = site["temizlik"]
     st.subheader("A) Eksik, hatalı ve tekrar eden veriler")
@@ -253,7 +286,8 @@ elif bolum == BOLUMLER[3]:
                  hide_index=True, width="stretch")
 
 # ================================================================ 4
-elif bolum == BOLUMLER[4]:
+def bolum_4():
+    st.header("4. Kelime sıklıkları, metin uzunlukları ve dağılımlar")
     madde("Kelime sıklıkları, metin uzunlukları ve veri dağılımlarının incelenmesi")
 
     st.subheader("A) Veri dağılımı: sınıflar dengeli mi?")
@@ -305,7 +339,8 @@ elif bolum == BOLUMLER[4]:
     grafik("4_kelime_bulutlari.png", "Kelime ne kadar büyükse o sınıfta o kadar sık geçiyor")
 
 # ================================================================ 5
-elif bolum == BOLUMLER[5]:
+def bolum_5():
+    st.header("5. Tokenization, stop words, stemming")
     madde("Tokenization, stop words, stemming veya lemmatization gibi probleme uygun tekniklerin kullanılması")
     c = st.columns(3)
     with c[0]:
@@ -359,7 +394,8 @@ elif bolum == BOLUMLER[5]:
         st.write(", ".join(sorted(STOP_WORDS)))
 
 # ================================================================ 6
-elif bolum == BOLUMLER[6]:
+def bolum_6():
+    st.header("6. Metinlerin sayısal temsili (BoW / TF-IDF)")
     madde("TF-IDF, Bag of Words veya Embedding gibi yöntemlerle metinlerin sayısal olarak temsil edilmesi")
     st.write("Makine öğrenmesi modelleri metni değil **sayıyı** anlar. Her yorum, sözlükteki her kelime "
              "için bir sayı içeren uzun bir vektöre dönüştürülür. İki yöntem karşılaştırıldı:")
@@ -404,7 +440,8 @@ elif bolum == BOLUMLER[6]:
             "embedding tabanlı BERTurk gelecek çalışma olarak önerildi.")
 
 # ================================================================ 7
-elif bolum == BOLUMLER[7]:
+def bolum_7():
+    st.header("7. Algoritmalar")
     madde("Tercihe bağlı bir algoritmanın veya model yaklaşımının uygulanması")
     k = st.columns(3)
     k[0].metric("Eğitim verisi (%80)", f"{bilgi['egitim_boyutu']:,}".replace(",", "."))
@@ -445,7 +482,8 @@ tahmin = pipe.predict(test_metinleri)             # test""", language="python")
         tooltip=["model", "Eğitim süresi (sn)"]).properties(height=230), width="stretch")
 
 # ================================================================ 8
-elif bolum == BOLUMLER[8]:
+def bolum_8():
+    st.header("8. Performans ölçütleri ve model karşılaştırması")
     madde("Probleme uygun performans ölçütlerinin hesaplanması ve modellerin karşılaştırılması")
     with st.expander("📖 Ölçütler ne anlama geliyor?", expanded=True):
         st.markdown("""
@@ -479,7 +517,7 @@ elif bolum == BOLUMLER[8]:
              "aynı başarıya ulaşıyor.")
 
     st.subheader("Seçilen modelin ayrıntısı")
-    secim = st.selectbox("Model seçin:", MODEL_ADLARI, index=0)
+    secim = st.selectbox("Model seçin:", MODEL_ADLARI, index=0, key="model_8")
     m = bilgi["modeller"][MODEL_ADLARI.index(secim)]
     c1, c2 = st.columns(2)
     with c1:
@@ -501,7 +539,8 @@ elif bolum == BOLUMLER[8]:
         st.caption("Köşegen (sol üstten sağ alta) = doğru tahminler.")
 
 # ================================================================ 9
-elif bolum == BOLUMLER[9]:
+def bolum_9():
+    st.header("9. Yeni metinlerde test")
     madde("Yeni metinler üzerinde modelin test edilmesi")
     st.write("Aşağıya veri setinde **olmayan** yeni yorumlar yazın. Model önce metni aynı ön işleme "
              "adımlarından geçirir, sonra her sınıfın olasılığını hesaplar.")
@@ -516,7 +555,7 @@ elif bolum == BOLUMLER[9]:
 
     sekme1, sekme2 = st.tabs(["🎯 Tek model ile tahmin", "⚖️ 6 modeli karşılaştır"])
     with sekme1:
-        secim = st.selectbox("Model (varsayılan: en iyi model):", MODEL_ADLARI, index=0)
+        secim = st.selectbox("Model (varsayılan: en iyi model):", MODEL_ADLARI, index=0, key="model_9")
         m = bilgi["modeller"][MODEL_ADLARI.index(secim)]
         st.caption(f"Bu modelin test sonucu: Accuracy {m['test_skorlari']['Accuracy']:.3f} · "
                    f"Macro F1 {m['test_skorlari']['F1']:.3f}")
@@ -549,7 +588,8 @@ elif bolum == BOLUMLER[9]:
             st.caption("Sütunlar test başarısına göre soldan sağa sıralı.")
 
 # ================================================================ 10
-elif bolum == BOLUMLER[10]:
+def bolum_10():
+    st.header("10. Sonuçların görselleştirilmesi ve yorumlanması")
     madde("Elde edilen sonuçların görselleştirilmesi ve yorumlanması")
     st.subheader("A) Model hangi kelimelere bakıyor?")
     grafik("7_etkili_kelimeler.png", "Lojistik regresyonda her sınıfı en çok belirleyen 15 ifade (model ağırlıkları)")
@@ -594,3 +634,35 @@ elif bolum == BOLUMLER[10]:
         st.subheader("🔭 Gelecek çalışmalar")
         st.markdown("BERTurk gibi Türkçe **transformer** modelleri (embedding tabanlı) ile özellikle nötr "
                     "sınıfta iyileşme beklenir.")
+
+
+# ================================================================ SAYFA DÜZENİ
+ust_kisim()
+SEKMELER = st.tabs(["🏠 Proje", "📚 Veri seti", "🧹 Ön işleme", "📊 Keşifsel analiz",
+                    "🔢 Temsil ve modeller", "📏 Performans", "🆕 Yeni metin testi", "💡 Sonuçlar"])
+with SEKMELER[0]:
+    bolum_1()
+    st.divider()
+    bolum_0()
+with SEKMELER[1]:
+    bolum_2()
+with SEKMELER[2]:
+    bolum_3()
+    st.divider()
+    bolum_5()
+with SEKMELER[3]:
+    bolum_4()
+with SEKMELER[4]:
+    bolum_6()
+    st.divider()
+    bolum_7()
+with SEKMELER[5]:
+    bolum_8()
+with SEKMELER[6]:
+    bolum_9()
+with SEKMELER[7]:
+    bolum_10()
+
+st.divider()
+st.caption("Veri: TRSAv1 (Aydoğan & Kocaman, 2023) · Kod: github.com/novarenttr/turkce-duygu-analizi · "
+           "Python, scikit-learn, Streamlit")
