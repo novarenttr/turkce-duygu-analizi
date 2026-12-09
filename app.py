@@ -757,13 +757,6 @@ def bolum_10():
 - **Nötr** (‘güzel ama…’) yorumlar ürünün geliştirilecek yönünü en net anlatan yorumlar; ürün ekibine raporlanmalı.
 """)
     with c2:
-        st.subheader("⚠️ Sınırlılıklar")
-        st.markdown("""
-- Veride site / ürün kategorisi bilgisi yok.
-- Yorumlar ağırlıklı kozmetik ve giyim; başka alanlarda başarı düşebilir.
-- BoW/TF-IDF kelime sırasını ve bağlamı sınırlı yakalar; ironi anlaşılmaz.
-- Nötr sınıfın etiketleri tutarsız olabiliyor.
-""")
         st.subheader("🔭 Gelecek çalışmalar")
         st.markdown("BERTurk gibi Türkçe **transformer** modelleri (embedding tabanlı) ile özellikle nötr "
                     "sınıfta iyileşme beklenir.")
