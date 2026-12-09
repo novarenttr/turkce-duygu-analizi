@@ -38,7 +38,25 @@
           1387,
           7359
         ]
-      ]
+      ],
+      "egitim_suresi": 19.0,
+      "sinif_skorlari": {
+        "olumlu": {
+          "precision": 0.8203,
+          "recall": 0.8653,
+          "f1-score": 0.8422
+        },
+        "notr": {
+          "precision": 0.7126,
+          "recall": 0.706,
+          "f1-score": 0.7093
+        },
+        "olumsuz": {
+          "precision": 0.8561,
+          "recall": 0.8145,
+          "f1-score": 0.8348
+        }
+      }
     },
     {
       "temsil": "TF-IDF",
@@ -66,7 +84,25 @@
           1378,
           7359
         ]
-      ]
+      ],
+      "egitim_suresi": 6.7,
+      "sinif_skorlari": {
+        "olumlu": {
+          "precision": 0.8135,
+          "recall": 0.8739,
+          "f1-score": 0.8426
+        },
+        "notr": {
+          "precision": 0.7149,
+          "recall": 0.6941,
+          "f1-score": 0.7044
+        },
+        "olumsuz": {
+          "precision": 0.8569,
+          "recall": 0.8145,
+          "f1-score": 0.8352
+        }
+      }
     },
     {
       "temsil": "TF-IDF",
@@ -94,7 +130,25 @@
           1511,
           7164
         ]
-      ]
+      ],
+      "egitim_suresi": 4.1,
+      "sinif_skorlari": {
+        "olumlu": {
+          "precision": 0.8041,
+          "recall": 0.8739,
+          "f1-score": 0.8376
+        },
+        "notr": {
+          "precision": 0.7065,
+          "recall": 0.7077,
+          "f1-score": 0.7071
+        },
+        "olumsuz": {
+          "precision": 0.8739,
+          "recall": 0.7929,
+          "f1-score": 0.8314
+        }
+      }
     },
     {
       "temsil": "BoW",
@@ -122,7 +176,25 @@
           1571,
           7130
         ]
-      ]
+      ],
+      "egitim_suresi": 3.9,
+      "sinif_skorlari": {
+        "olumlu": {
+          "precision": 0.8092,
+          "recall": 0.8647,
+          "f1-score": 0.836
+        },
+        "notr": {
+          "precision": 0.699,
+          "recall": 0.7191,
+          "f1-score": 0.7089
+        },
+        "olumsuz": {
+          "precision": 0.8768,
+          "recall": 0.7892,
+          "f1-score": 0.8307
+        }
+      }
     },
     {
       "temsil": "BoW",
@@ -150,7 +222,25 @@
           1453,
           7324
         ]
-      ]
+      ],
+      "egitim_suresi": 34.7,
+      "sinif_skorlari": {
+        "olumlu": {
+          "precision": 0.8233,
+          "recall": 0.8404,
+          "f1-score": 0.8318
+        },
+        "notr": {
+          "precision": 0.6859,
+          "recall": 0.6886,
+          "f1-score": 0.6873
+        },
+        "olumsuz": {
+          "precision": 0.832,
+          "recall": 0.8106,
+          "f1-score": 0.8212
+        }
+      }
     },
     {
       "temsil": "BoW",
@@ -178,7 +268,25 @@
           1445,
           7306
         ]
-      ]
+      ],
+      "egitim_suresi": 20.8,
+      "sinif_skorlari": {
+        "olumlu": {
+          "precision": 0.8158,
+          "recall": 0.8451,
+          "f1-score": 0.8302
+        },
+        "notr": {
+          "precision": 0.6889,
+          "recall": 0.6809,
+          "f1-score": 0.6849
+        },
+        "olumsuz": {
+          "precision": 0.8305,
+          "recall": 0.8086,
+          "f1-score": 0.8194
+        }
+      }
     }
   ],
   "etkili_kelimeler": {
@@ -233,5 +341,323 @@
       "çok kötü",
       "bede"
     ]
-  }
+  },
+  "hatali_ornekler": [
+    {
+      "yorum": "ufacık bir ruj☹",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Fiyata gore iyi bir ürün idare eder ama masaj basligi takar takmaz kirildi onun disinda digerbasliklargüzel temizliyor",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Bende sivilce yaptı çünkü cildim hassas",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Ürün çok hızlı bir şekilde elime ulaştı. Henüz bir defa kullandım ancak çoğu yorumda yazdığı gibi bende canımı acıtacak bir yanma olmadı. Kullanmaya devam edeceğim iyi sonuçlar almak dileğiyle.",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "olumlu yorumlara bakarak aldım ama memnun kalmadım yada benim.cildime göre deil bilemedim",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "Göründüğü gibi büyük değil güzel kullanışlı",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "İnce tüyler için ideal",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Fazla kurutuyor. yağlı hassas ciltliyim fazla sert geldi bana",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Kolayla givi bir kokusu var",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Hem fiyat uygun hemde güzel",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "ürün o kadar da iyi kaldırmıyor sadece kirleri alıyor",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Boyutları küçük olsa da etkili bence jeli çok güzel ve ilk kullanımda bile yüzü tertemiz yapiyor.",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Kullandığım bir parfüm çok severim ama kalıcılık konusunda düşündürücü fiyata göre idare ediyor. Hız konusu süper",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Kötüüüüüüüüü",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "paketleme iyi. beklediğim gibi bir ürün.",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "bekledigim gibi değil",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "güzel bir ürün fiyatı biraz daha az olabilir",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Fena değiş",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Su geçirmeme olayı güzel ve kaliteli duruyor. Kullandıkça göreceğiz",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Çeyizime aldım denedim S benden ama salaş oldu bilginiz olsun toparlamadı saten olduğu için saldı kendini ben daha iyi duracağını düşünüyordum fena değil idare eder.",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Maalesef rengi çok açık kaldı",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "fırçası güzel fakat arka kısmı çok kısa",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "Benim beklediğim renk bu değildi resimde daha farklı görünüyor. Bana koyu pembe geldi. Kalıcığılığı güzel ama bir daha bu kadar para vermem başka markalarda çok güzel renkler var maybelline bence fiyat ve kalite olarak çok uygun. Kargom çok hızlı geldi trendyola teşekkür ediyorum çok başarılılar",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "göz yakan bir kokusu var.  benim gibi mide rahatsızlığı olanlar kullanmasın.  nemli saca  uygulayıp 1 saat beklettim.  kokusundan kurutmayı tamamlayamadım.  durulayıp kuruttum duzlestirdim sonuç güzel(maske olarak kabarmayi aldı)",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "koruyuculugu yuksek , sadece fazla sıvı olmasini sevmedim hemen yere damliyor",
+      "etiket": "olumlu",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "Ürün güzel gerçekten. Ben normalde de keratin bakım yağını kullanıyordum.. Saça güzel bir parlaklık sağlıyor. Paketlenmesi de çok iyiydi.",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Boyutuna göre pahalı",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "Şampuan çok köpürmüyor ve çok sertleştiriyor tek başına kullanılmaz ama kremiyle birbirini tamamlıyorlar ilk kullanımıma rağmen saçlarım yumuşacık ve parlak oldu ilerleyen zamanlarda nasıl olucak bakalım...",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Aslında saça sürüp bekletip 4-5 saat sonra yıkamak mantıklı olan. Çünkü günlük sürünce saçlarımızı yağlı bırakıyor emilmiyor.",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Berbadd paketlenme parcha pincik ulashdi elimee👎🏻",
+      "etiket": "olumsuz",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Çok beğendim gayet kullanışlı",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Acik mavisi de koyu mavisi de çok basarili,uzun sure nem vermesi çok rahatlatiyor dudaklari✌",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "çok büyük yorumlara bakım aldım inşallah cildime uyumlu olur ve tekrar alirim çok tesekkur ederim jest icin",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Göz çevremde bir etkisini görmedim ne yazıkki boşuna maddi ve manevi kayıp🙁  ve evet bu fiyata fiyat çokk küçük",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Gayet uygun fiyatlı,kullanışlı bir ürün",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Genede güneş kremli çok yoğun kıvamlı oluyor ve dürdükten sora insanın yüzünde beyazlık kalıyor fakat bu ürünün hem yapısı ince hem de güzelce dağılıyor😉",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Çok güzel rengi ama dudakta hiç kalmıyor hemen geçiyor",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Ürünün aldım , kullanışlı ve gayet iyi sonuç veriyor. Problem şarjı bittiğinde kablo ile şarj etmeye çalıştığınızda şarj olmayışı:(",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "geç geldi yeni kulanma başladım umarım iyi bir sonuç elde ederim",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "güzel ama küçük boyutlu",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Fiyat oldukça uygun hızlı kargo👍henüz yeni başladım onun için net bişi diyemem fakat köpürme konusunda bir sıkıntı yok bayağı bayağı köpürüyor kokusu çok güzel umarım saçlarıma iyi gelir",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Fiyatı indirimdeyken alınacak kalan fresh güzel bir avon kokusu.",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Rengi umduğum gibi çıkmadı",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "içinde bulunduğumuz durumdan dolayı gönderici firmalar ve kargo şirketleri çok yoğun bir şekilde çalışıyor.her gün yüzlerce insanla,paketlerle temas ediyorlar,canları tehlikede.lütfen onların da bir insan olduğunu unutmadan yorum yapın.ürününüz uzun sürede geldiyse krem sürmediniz diye ölmezsiniz herhalde.",
+      "etiket": "olumlu",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "Ürün çok sağlam ve hızlı bir şekilde bir şekilde elime ulaştı. Trendyol ekspres e burdan teşekkür ediyorum işlerini çok iyi yapıyorlar. paketleme harika. bittikçe devamlı alacağım bir ürün saçlarımı yumuşacık yapıyor. ancak formülasyonunu ve kapağını değiştirmisler bir önceki pompalıyken şimdiki damlalıklı şekilde. kokusunda da farklılık var şurup gibi. bunu da deneyip göreceğim. Edit : denedim eskisi gibi değil maalesef. neden içeriği değiştirilmiş, eskisinden çok memnundum. bu şekilde devam ederlerse aldığım son şişe olur.",
+      "etiket": "olumsuz",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "sadece göz altı kapatıcısı arıyorsanız uygun, sivilce falan derdiniz varsa kesinlikle önermiyorum süngeri çok kötü",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "Yorumlarda okumuştum fırçanın ser oluşunu, ama yine de denemek istedim ilk kullanımda sertlik çok hissedilse de sonraki kullanımda biraz daha yumuşadı fırçası",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Ürün paketlenmesi gayet iyiydi yanında da küçük bir yüz yıkama jeli hediyesiyle geldi",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "Ürünün lekeleri götürdüğünü söyleyemem fakat aşırı güzel bir güneş kremi",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Eşim kullanıyor ve saç çıktımı gerçekleştiren bir ürün. Ama bu resmen renkli su. Asıl orijinali yağimsi tarzında mavi su",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Çok övüldüğü için aldım, gerçekten tırnaklarımı biraz sertleştirdi sanırım. Memnunum güzel bir ürün.",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "çok güzeldi  kullandim memnun kaldim yuzumu yumusacik yapıyordu  fakat en fazla 5 kez kullandım.  suan şarj etmiyor  sorun  ne bilmiyorum yardımcı  olabilir  misiniz",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "fiyatına göre güzel bir ürün memnun kaldim. ama ben aldiğimda fiyatı daha uygundu şuan fiyatı artmış o yüzden  seviniyorum😀",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Rengi çok açık güzel değil herkese yakışmaz. Dayanıklığı iyi zar zor çıkardım hatta ama çok kuru bir yapısı var",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "kargo hızlı geldi ama ürün çok küçük",
+      "etiket": "olumsuz",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "Kardeşime aldım memnun",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "yanaklarımdaki kızarıklıkları büyük ölçüde kapattı",
+      "etiket": "notr",
+      "tahmin": "olumsuz"
+    },
+    {
+      "yorum": "Günlük kullanım için uygun yağlı ve karma cilt tiplerinin beğenebileceği bir ürün",
+      "etiket": "olumlu",
+      "tahmin": "notr"
+    },
+    {
+      "yorum": "duzenli kullanildiginda etkili oluyor gercekten sıkı bir vücut icin alin derim",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    },
+    {
+      "yorum": "standartlarda krem uygun fiyat",
+      "etiket": "notr",
+      "tahmin": "olumlu"
+    }
+  ],
+  "stemming_deneyi": [
+    {
+      "Ön işleme": "Stemming VAR",
+      "Accuracy": 0.7971,
+      "Precision": 0.7963,
+      "Recall": 0.7953,
+      "F1": 0.7954
+    },
+    {
+      "Ön işleme": "Stemming YOK",
+      "Accuracy": 0.7972,
+      "Precision": 0.7962,
+      "Recall": 0.7954,
+      "F1": 0.7955
+    }
+  ]
 }

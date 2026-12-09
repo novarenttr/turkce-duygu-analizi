@@ -167,6 +167,43 @@ def main():
     plt.savefig(GRAFIK / "4_kelime_bulutlari.png", dpi=150)
     plt.close()
 
+    # ------------------------------------------------------ 8. Site için özet veri
+    # Web sitesi 47 MB'lık temiz veriyi yüklemesin diye grafikler için gereken
+    # özet bilgiler küçük bir JSON dosyasına yazılır.
+    kok_sayac = Counter()
+    for metin in df["islenmis"]:
+        kok_sayac.update(metin.split())
+    ham_kelime = Counter()
+    for metin in df["temiz"]:
+        ham_kelime.update(tokenize(metin))
+    ornekler = {e: df[df["etiket"] == e].sample(150, random_state=1)[
+        ["yorum", "temiz", "islenmis"]].to_dict("records") for e in SIRA}
+    uzunluk_hist = {e: df.loc[df["etiket"] == e, "kelime_sayisi"].clip(upper=60)
+                    .value_counts().sort_index().to_dict() for e in SIRA}
+    site = {
+        "ham_satir": 150000, "temiz_satir": int(len(df)),
+        "temizlik": {"eksik": 0, "bos": int(bos), "celiskili": int(len(celiskili)),
+                     "tekrar": int(once - len(df))},
+        "sinif_sayilari": {e: int(dagilim[e]) for e in SIRA},
+        "uzunluk_ozet": {e: {
+            "ort_kelime": round(float(g["kelime_sayisi"].mean()), 1),
+            "medyan_kelime": float(g["kelime_sayisi"].median()),
+            "maks_kelime": int(g["kelime_sayisi"].max()),
+            "ort_karakter": round(float(g["karakter_sayisi"].mean()), 1)}
+            for e, g in df.groupby("etiket")},
+        "uzunluk_hist": {e: {int(k): int(v) for k, v in h.items()} for e, h in uzunluk_hist.items()},
+        "sozluk": {"ham": len(ham_kelime), "stopword_sonrasi": len(tum_sayac),
+                   "stemming_sonrasi": len(kok_sayac)},
+        "toplam_token": {"ham": int(sum(ham_kelime.values())),
+                         "stopword_sonrasi": int(sum(tum_sayac.values()))},
+        "en_sik_ham": ham_kelime.most_common(20),
+        "en_sik": {e: sinif_sayac[e].most_common(40) for e in SIRA},
+        "ornekler": ornekler,
+    }
+    import json
+    (SONUC / "site_verisi.json").write_text(json.dumps(
+        site, ensure_ascii=False, default=str), encoding="utf-8")
+
     (SONUC / "eda_ozet.txt").write_text("\n".join(ozet), encoding="utf-8")
     print("\nEDA tamamlandı. Grafikler:", GRAFIK)
 

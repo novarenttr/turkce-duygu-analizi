@@ -6,23 +6,21 @@ Bilgisayarda çalıştırma (proje klasöründen):
     streamlit run app.py          -> tarayıcıda http://localhost:8501 açılır
 
 Sitenin bölümleri, hocanın proje dosyasındaki "Proje kapsamında yapılması
-beklenen çalışmalar" maddeleriyle birebir aynı sıradadır:
-  1. Problemin ve proje amacının tanımlanması
-  2. Uygun bir metinsel veri setinin bulunması
-  3. Metin temizleme ve veri ön işleme
-  4. Kelime sıklıkları, metin uzunlukları ve veri dağılımları
-  5. Tokenization, stop words, stemming
-  6. TF-IDF / Bag of Words ile sayısal temsil
-  7. Algoritmaların uygulanması
-  8. Performans ölçütleri ve modellerin karşılaştırılması
-  9. Yeni metinler üzerinde test
- 10. Sonuçların görselleştirilmesi ve yorumlanması
+beklenen çalışmalar" maddeleriyle birebir aynıdır. Her bölümün başında
+karşıladığı madde yazar. Açılış sayfasında tüm maddelerin kontrol listesi var.
+
+Site, ağır hesapları kendisi yapmaz. src/eda.py ve src/model_egitimi.py
+çalışınca ürettikleri dosyaları okur:
+  outputs/results/site_verisi.json   (EDA özetleri, örnek yorumlar)
+  models/model_bilgisi.json          (6 modelin skorları, hatalı örnekler)
+  models/*.joblib                    (eğitilmiş 6 model)
 """
 
 import json
 import sys
 from pathlib import Path
 
+import altair as alt
 import joblib
 import pandas as pd
 import streamlit as st
@@ -33,7 +31,10 @@ from on_isleme import STOP_WORDS, kok_bul, on_isle, stop_word_cikar, temizle, to
 
 GRAFIK = KOK / "outputs" / "figures"
 SONUC = KOK / "outputs" / "results"
+SIRA = ["olumlu", "notr", "olumsuz"]
 EMOJI = {"olumlu": "😊", "notr": "😐", "olumsuz": "😞"}
+RENK = {"olumlu": "#2a9d8f", "notr": "#8d99ae", "olumsuz": "#e76f51"}
+RENK_OLCEGI = alt.Scale(domain=SIRA, range=[RENK[s] for s in SIRA])
 
 st.set_page_config(page_title="Türkçe Duygu Analizi", page_icon="💬", layout="wide")
 
@@ -42,10 +43,9 @@ st.set_page_config(page_title="Türkçe Duygu Analizi", page_icon="💬", layout
 @st.cache_data
 def bilgileri_yukle():
     bilgi = json.loads((KOK / "models" / "model_bilgisi.json").read_text(encoding="utf-8"))
+    site = json.loads((SONUC / "site_verisi.json").read_text(encoding="utf-8"))
     tablo = pd.read_csv(SONUC / "model_karsilastirma.csv")
-    stem = pd.read_csv(SONUC / "stemming_deneyi.csv")
-    eda = (SONUC / "eda_ozet.txt").read_text(encoding="utf-8")
-    return bilgi, tablo, stem, eda
+    return bilgi, site, tablo
 
 
 @st.cache_resource   # her model bir kere yüklenir, her tıklamada tekrar yüklenmez
@@ -53,12 +53,31 @@ def modeli_yukle(dosya):
     return joblib.load(KOK / "models" / dosya)
 
 
-bilgi, tablo, stem_tablo, eda_ozet = bilgileri_yukle()
+bilgi, site, tablo = bilgileri_yukle()
 en_iyi = bilgi["en_iyi"]
 en_iyi_skor = bilgi["modeller"][0]["test_skorlari"]
+MODEL_ADLARI = [f"{m['temsil']} + {m['model']}" for m in bilgi["modeller"]]
 
-# --------------------------------------------------------------- Yan menü
+
+def madde(metin):
+    """Bölümün hocanın hangi maddesini karşıladığını gösteren kutu."""
+    st.success(f"📌 **Hocanın maddesi:** {metin}")
+
+
+def grafik(dosya, aciklama):
+    st.image(str(GRAFIK / dosya), caption=aciklama)
+
+
+def tahmin_tablosu(model, metinler):
+    islenmis = [on_isle(m) for m in metinler]
+    olas = pd.DataFrame(model.predict_proba(islenmis), columns=model.classes_)[SIRA]
+    olas.insert(0, "tahmin", olas.idxmax(axis=1))
+    return olas
+
+
+# --------------------------------------------------------------- Menü
 BOLUMLER = [
+    "🏠 Ana sayfa ve kontrol listesi",
     "1. Problem ve amaç",
     "2. Veri seti",
     "3. Metin temizleme ve ön işleme",
@@ -66,227 +85,509 @@ BOLUMLER = [
     "5. Tokenization, stop words, stemming",
     "6. Sayısal temsil (BoW / TF-IDF)",
     "7. Algoritmalar",
-    "8. Performans ve model karşılaştırması",
-    "9. Yeni metinde test",
+    "8. Performans ölçütleri ve karşılaştırma",
+    "9. Yeni metinlerde test",
     "10. Görselleştirme ve yorum",
 ]
 st.sidebar.title("💬 Duygu Analizi")
-bolum = st.sidebar.radio("Bölümler", BOLUMLER, index=8)
-st.sidebar.caption(f"En iyi model: {en_iyi['temsil']} + {en_iyi['model']}\n\n"
-                   f"Test doğruluğu: %{en_iyi_skor['Accuracy'] * 100:.1f} · "
-                   f"Macro F1: {en_iyi_skor['F1']:.3f}")
+st.sidebar.caption("İşletme Analitiği 2026-27 Güz · Proje 2: NLP")
+bolum = st.sidebar.radio("Bölümler", BOLUMLER)
+st.sidebar.divider()
+st.sidebar.metric("En iyi model", f"{en_iyi['temsil']} + LR" if "Lojistik" in en_iyi["model"]
+                  else f"{en_iyi['temsil']} + {en_iyi['model']}")
+st.sidebar.metric("Test doğruluğu", f"%{en_iyi_skor['Accuracy'] * 100:.1f}")
+st.sidebar.metric("Macro F1", f"{en_iyi_skor['F1']:.3f}")
 
 st.title("Türkçe E-Ticaret Yorumlarında Duygu Analizi")
-st.caption("İşletme Analitiği 2026-2027 Güz · Proje 2: Doğal Dil İşleme (NLP)")
+st.caption("Yorumları **olumlu 😊 / nötr 😐 / olumsuz 😞** olarak sınıflandıran makine öğrenmesi projesi")
 st.header(bolum)
 
 
-def grafik(dosya, aciklama):
-    st.image(str(GRAFIK / dosya), caption=aciklama)
+# ================================================================ ANA SAYFA
+if bolum == BOLUMLER[0]:
+    k = st.columns(4)
+    k[0].metric("Yorum (ham veri)", f"{site['ham_satir']:,}".replace(",", "."))
+    k[1].metric("Temizlik sonrası", f"{site['temiz_satir']:,}".replace(",", "."))
+    k[2].metric("Denenen model", "6")
+    k[3].metric("En iyi doğruluk", f"%{en_iyi_skor['Accuracy'] * 100:.1f}")
 
+    st.subheader("Proje akışı")
+    adimlar = ["📥 Veri\n(150 bin yorum)", "🧹 Temizleme", "✂️ Tokenization\nstop words\nstemming",
+               "🔢 BoW / TF-IDF", "🤖 6 model", "📏 Ölçütler\nkarşılaştırma", "🆕 Yeni metin\ntahmini"]
+    for kol, adim in zip(st.columns(len(adimlar)), adimlar):
+        kol.info(adim)
+
+    st.subheader("Hocanın istediği çalışmalar: kontrol listesi")
+    st.caption("Proje dosyası, Proje 2 (NLP) › 'Proje kapsamında yapılması beklenen çalışmalar'. "
+               "Sol menüden ilgili bölüme gidebilirsiniz.")
+    st.table(pd.DataFrame({
+        "Hocanın maddesi": [
+            "Problemin ve proje amacının tanımlanması",
+            "Uygun bir metinsel veri setinin bulunması",
+            "Metin temizleme ve veri ön işleme işlemlerinin gerçekleştirilmesi",
+            "Kelime sıklıkları, metin uzunlukları ve veri dağılımlarının incelenmesi",
+            "Tokenization, stop words, stemming veya lemmatization",
+            "TF-IDF, Bag of Words veya Embedding ile sayısal temsil",
+            "Tercihe bağlı bir algoritmanın veya model yaklaşımının uygulanması",
+            "Performans ölçütlerinin hesaplanması ve modellerin karşılaştırılması",
+            "Yeni metinler üzerinde modelin test edilmesi",
+            "Sonuçların görselleştirilmesi ve yorumlanması",
+        ],
+        "Projede ne yapıldı?": [
+            "E-ticaret yorumlarını 3 duygu sınıfına ayırma; işletme için önemi",
+            "TRSAv1: 150.000 Türkçe e-ticaret yorumu, kaynak linki ve makalesiyle",
+            "Eksik/boş/çelişkili/tekrar eden veri temizliği; link, emoji, sayı, noktalama silme",
+            "Sınıf dağılımı, kelime/karakter uzunlukları, en sık kelimeler, kelime bulutları",
+            "Tokenization + Türkçe stop word listesi + Snowball stemming (+ stemming deneyi)",
+            "Bag of Words ve TF-IDF (tek kelime + ikili kelime grupları)",
+            "Naive Bayes, Lojistik Regresyon, Doğrusal SVM (2 temsil × 3 = 6 model)",
+            "Accuracy, Precision, Recall, F1, karışıklık matrisi; 6 model karşılaştırıldı",
+            "Yazılan her yeni yorum 6 modelden biriyle ya da hepsiyle test ediliyor",
+            "Grafikler, etkili kelimeler, hata analizi, işletme önerileri, sınırlılıklar",
+        ],
+        "Sitedeki bölüm": [f"{i}" for i in range(1, 11)],
+        "Durum": ["✅"] * 10,
+    }))
 
 # ================================================================ 1
-if bolum == BOLUMLER[0]:
-    st.markdown("""
-**Problem:** E-ticaret sitelerinde her gün binlerce ürün yorumu yazılıyor. İşletmelerin bunları tek
-tek okuyup hangi ürünlerin beğenildiğini, hangilerinde sorun olduğunu anlaması mümkün değil.
-
-**Amaç:** Türkçe ürün yorumlarını doğal dil işleme ve makine öğrenmesiyle otomatik olarak
-**olumlu**, **nötr** ve **olumsuz** olarak sınıflandıran bir model geliştirmek; farklı yöntemleri
-karşılaştırıp en iyisini seçmek ve yeni yorumlarda kullanılabilir hale getirmek.
-
-**İşletme için önemi:**
-- Olumsuz yorumlar otomatik ayrılıp müşteri hizmetlerine hızlıca yönlendirilebilir.
-- Ürün bazında olumsuz yorum oranı izlenerek sorunlu ürünler erken fark edilir.
-- Olumsuz yorumlarda sık geçen kelimeler (beden, kalıp, kumaş, iade) iyileştirme alanlarını gösterir.
+elif bolum == BOLUMLER[1]:
+    madde("Problemin ve proje amacının tanımlanması")
+    sol, sag = st.columns([3, 2])
+    with sol:
+        st.subheader("Problem")
+        st.write("E-ticaret sitelerinde her gün binlerce ürün yorumu yazılıyor. Bir işletmenin "
+                 "bunların hepsini tek tek okuyup hangi ürünün beğenildiğini, hangisinde sorun "
+                 "olduğunu anlaması mümkün değil. Okunmayan bir şikâyet, kaybedilen bir müşteri demek.")
+        st.subheader("Amaç")
+        st.write("Türkçe ürün yorumlarını **doğal dil işleme (NLP)** ve **makine öğrenmesi** ile "
+                 "otomatik olarak **olumlu**, **nötr** ve **olumsuz** olarak sınıflandırmak; farklı "
+                 "yöntemleri karşılaştırıp en iyisini seçmek ve yeni yorumlarda kullanmak.")
+        st.subheader("Bu bir sınıflandırma problemidir")
+        st.write("Girdi: yorum metni → Çıktı: 3 sınıftan biri. Etiketli veriyle eğitildiği için "
+                 "**denetimli öğrenme (supervised learning)** kullanılır.")
+    with sag:
+        st.subheader("İşletme için önemi")
+        st.markdown("""
+- 🚨 **Hızlı müdahale:** olumsuz yorumlar otomatik ayrılıp müşteri hizmetlerine gider.
+- 📉 **Takip:** ürün bazında olumsuz yorum oranı bir KPI olarak izlenir.
+- 🛠️ **Ürün geliştirme:** şikâyetlerde sık geçen kelimeler (beden, kalıp, kumaş, iade) sorunu gösterir.
+- ⏱️ **Zaman ve maliyet:** binlerce yorum saniyeler içinde sınıflandırılır.
 """)
+        st.subheader("Örnek")
+        for e, ornek in [("olumlu", "Ürün harika, herkese tavsiye ederim"),
+                         ("notr", "Fiyatına göre idare eder"),
+                         ("olumsuz", "Bir haftada bozuldu, almayın")]:
+            st.write(f"{EMOJI[e]} *“{ornek}”* → **{e}**")
 
 # ================================================================ 2
-elif bolum == BOLUMLER[1]:
+elif bolum == BOLUMLER[2]:
+    madde("Uygun bir metinsel veri setinin bulunması")
+    k = st.columns(4)
+    k[0].metric("Toplam yorum", "150.000")
+    k[1].metric("😊 Olumlu", "50.000")
+    k[2].metric("😐 Nötr", "50.000")
+    k[3].metric("😞 Olumsuz", "50.000")
     st.markdown("""
-**TRSAv1 (Turkish Sentiment Analysis Version 1)**: Türk e-ticaret sitelerinden toplanmış ürün yorumları.
+**TRSAv1 (Turkish Sentiment Analysis Version 1)** veri seti: Türk e-ticaret sitelerinden toplanmış,
+elle etiketlenmiş ürün yorumları. Türkçe NLP çalışmaları için akademik amaçla yayımlanmıştır.
 
-- **Kaynak bağlantısı:** [github.com/maydogan23/TRSAv1-Dataset](https://github.com/maydogan23/TRSAv1-Dataset)
-- **Makale:** Aydoğan, M., & Kocaman, V. (2023). TRSAv1: A new benchmark dataset for classifying user
+- 🔗 **Kaynak bağlantısı:** [github.com/maydogan23/TRSAv1-Dataset](https://github.com/maydogan23/TRSAv1-Dataset)
+- 📄 **Makale:** Aydoğan, M., & Kocaman, V. (2023). TRSAv1: A new benchmark dataset for classifying user
   reviews on Turkish e-commerce websites. *Journal of Information Science, 49*(6), 1711–1725.
   [doi.org/10.1177/01655515221074328](https://doi.org/10.1177/01655515221074328)
-- **Gözlem sayısı:** 150.000 yorum (50.000 olumlu, 50.000 olumsuz, 50.000 nötr)
+
+**Neden bu veri seti?** Türkçe, gerçek müşteri yorumu, 3 sınıflı (hocanın tanımıyla birebir) ve
+sınıflar dengeli (her sınıftan eşit sayıda), bu yüzden model bir sınıfa kayırmacılık yapmaz.
 """)
     st.subheader("Değişkenler")
     st.table(pd.DataFrame({
         "Değişken": ["id", "score", "review"],
-        "Tür": ["Tam sayı", "Kategorik (hedef değişken)", "Metin"],
-        "Açıklama": ["Satır numarası",
-                     "Positive / Negative / Neutral → olumlu / olumsuz / notr",
+        "Tür": ["Tam sayı", "Kategorik (hedef değişken)", "Metin (girdi)"],
+        "Açıklama": ["Satır numarası (modelde kullanılmaz)",
+                     "Positive / Negative / Neutral → olumlu / olumsuz / notr olarak çevrildi",
                      "Kullanıcının yazdığı ürün yorumu"]}))
-    st.subheader("Örnek satırlar")
-    ham = pd.read_csv(KOK / "data" / "TRSAv1.csv", nrows=8)
-    st.dataframe(ham, hide_index=True, width="stretch")
-    st.info("Veride yorumun hangi siteden ya da hangi ürün kategorisinden geldiği bilgisi yoktur.")
+    st.subheader("Veriden örnek yorumlar")
+    sinif = st.radio("Sınıf seçin:", SIRA, horizontal=True,
+                     format_func=lambda s: f"{EMOJI[s]} {s}")
+    adet = st.slider("Kaç örnek gösterilsin?", 5, 30, 10)
+    ornek_df = pd.DataFrame(site["ornekler"][sinif])[["yorum"]].head(adet)
+    st.dataframe(ornek_df, hide_index=True, width="stretch")
+    st.info("Not: Veride yorumun hangi siteden ya da hangi ürün kategorisinden geldiği bilgisi yoktur. "
+            "Kelimelerden yorumların çoğunun kozmetik/kişisel bakım ve giyim ürünlerine ait olduğu anlaşılıyor.")
 
 # ================================================================ 3
-elif bolum == BOLUMLER[2]:
-    st.subheader("Eksik, hatalı ve tekrar eden veriler")
-    st.table(pd.DataFrame({
-        "Kontrol": ["Eksik değer", "Temizlikten sonra boş kalan (sadece emoji/sayı)",
-                    "Farklı etiketlerle tekrar eden (çelişkili) metin",
-                    "Aynı etiketle tekrar eden yorum", "Kalan temiz veri"],
-        "Sonuç": ["0", "60 yorum silindi", "1.050 farklı metin silindi",
-                  "3.724 kopya silindi", "136.619 yorum"]}))
-    st.subheader("Metin temizleme adımları")
+elif bolum == BOLUMLER[3]:
+    madde("Metin temizleme ve veri ön işleme işlemlerinin gerçekleştirilmesi")
+    t = site["temizlik"]
+    st.subheader("A) Eksik, hatalı ve tekrar eden veriler")
+    k = st.columns(5)
+    k[0].metric("Ham veri", "150.000")
+    k[1].metric("Eksik değer", t["eksik"])
+    k[2].metric("Boş kalan", f"-{t['bos']}")
+    k[3].metric("Çelişkili + tekrar", f"-{150000 - t['bos'] - site['temiz_satir']:,}".replace(",", "."))
+    k[4].metric("Temiz veri", f"{site['temiz_satir']:,}".replace(",", "."))
+    st.markdown(f"""
+| Kontrol | Ne bulundu? | Ne yapıldı? | Neden? |
+|---|---|---|---|
+| Eksik değer | {t['eksik']} | — | Veri eksiksiz |
+| Boş kalan yorum | {t['bos']} | Silindi | Sadece emoji/sayıdan oluşuyordu, temizlikten sonra hiç kelime kalmadı |
+| Çelişkili tekrar | {t['celiskili']:,} farklı metin | Tüm kopyaları silindi | Aynı yorum farklı etiketlerle geçiyordu (ör. “idare eder” bazen nötr bazen olumlu). Model iki farklı doğru cevap öğrenemez |
+| Aynı etiketle tekrar | {t['tekrar']:,} kopya | Tek kopya bırakıldı | Aynı yorum hem eğitimde hem testte olursa başarı yapay olarak yüksek çıkar |
+""".replace(",", "."))
+    st.subheader("B) Metin temizleme adımları")
     st.markdown("""
-1. **Küçük harfe çevirme** (Türkçeye özel: `I → ı`, `İ → i`)
-2. **Link, kullanıcı adı (@...), sayı, emoji ve noktalama işaretlerinin silinmesi**
-3. Fazla boşlukların tek boşluğa indirilmesi
+1. **Küçük harfe çevirme**: Türkçeye özel fonksiyon (`I → ı`, `İ → i`); Python'un `lower()` fonksiyonu bunu yanlış yapar.
+2. **Link ve kullanıcı adı (@...) silme**
+3. **Sayıları silme**: duygu taşımaz.
+4. **Emoji ve noktalama silme**: sadece Türkçe harfler ve boşluk kalır.
+5. **Fazla boşlukları tek boşluğa indirme**
 """)
-    ornek = st.text_input("Temizlemeyi denemek için bir yorum yazın:",
-                          "Ürün ÇOK güzel!!! ama kargo 5 gün sürdü 😡 www.ornek.com")
-    st.write("**Temizlenmiş hali:**", temizle(ornek))
+    ornek = st.text_input("✍️ Kendi cümlenizle deneyin:",
+                          "Ürün ÇOK güzel!!! ama kargo 5 gün sürdü 😡 www.ornek.com @magaza")
+    c1, c2 = st.columns(2)
+    c1.markdown("**Önce**"); c1.code(ornek, language=None)
+    c2.markdown("**Sonra**"); c2.code(temizle(ornek), language=None)
+    st.subheader("Veriden gerçek örnekler (önce → sonra)")
+    ornekler = pd.concat([pd.DataFrame(site["ornekler"][s]).head(4) for s in SIRA])
+    st.dataframe(ornekler.rename(columns={"yorum": "Orijinal yorum", "temiz": "Temizlenmiş",
+                                          "islenmis": "Modele giden (ön işlenmiş)"}),
+                 hide_index=True, width="stretch")
 
 # ================================================================ 4
-elif bolum == BOLUMLER[3]:
-    st.subheader("Sınıf dağılımı")
-    grafik("1_sinif_dagilimi.png", "Temizlik sonrası sınıf dağılımı (dengeli)")
-    st.subheader("Metin uzunlukları")
-    grafik("2_metin_uzunlugu.png", "Sınıflara göre kelime sayısı")
-    st.table(pd.DataFrame({"Sınıf": ["olumlu", "notr", "olumsuz"],
-                           "Ort. kelime": [13.7, 12.0, 12.2], "Medyan kelime": [11, 9, 9],
-                           "Ort. karakter": [96.6, 82.1, 83.2]}))
-    st.subheader("Kelime sıklıkları")
-    grafik("3_en_sik_kelimeler.png", "Her sınıfta en sık 15 kelime (stop word'ler çıkarılmış)")
-    grafik("4_kelime_bulutlari.png", "Sınıflara göre kelime bulutları")
-    with st.expander("Tüm sayısal özet (eda_ozet.txt)"):
-        st.text(eda_ozet)
+elif bolum == BOLUMLER[4]:
+    madde("Kelime sıklıkları, metin uzunlukları ve veri dağılımlarının incelenmesi")
+
+    st.subheader("A) Veri dağılımı: sınıflar dengeli mi?")
+    dag = pd.DataFrame({"sınıf": SIRA, "yorum": [site["sinif_sayilari"][s] for s in SIRA]})
+    dag["oran"] = (dag["yorum"] / dag["yorum"].sum() * 100).round(1)
+    c1, c2 = st.columns([2, 1])
+    c1.altair_chart(alt.Chart(dag).mark_bar().encode(
+        x=alt.X("sınıf", sort=SIRA, title=None), y=alt.Y("yorum", title="Yorum sayısı"),
+        color=alt.Color("sınıf", scale=RENK_OLCEGI, legend=None),
+        tooltip=["sınıf", "yorum", "oran"]).properties(height=280), width="stretch")
+    c2.dataframe(dag, hide_index=True)
+    c2.write("Sınıflar yaklaşık eşit (%32-35). Bu yüzden ek bir dengeleme yöntemine gerek yok "
+             "ve accuracy yanıltıcı olmaz.")
+
+    st.subheader("B) Metin uzunlukları")
+    uz = pd.DataFrame(site["uzunluk_ozet"]).T.reindex(SIRA)
+    uz.columns = ["Ort. kelime", "Medyan kelime", "Maks. kelime", "Ort. karakter"]
+    st.dataframe(uz, width="stretch")
+    hist = pd.DataFrame([{"sınıf": s, "kelime sayısı": int(k), "yorum": v}
+                         for s in SIRA for k, v in site["uzunluk_hist"][s].items()])
+    st.altair_chart(alt.Chart(hist).mark_line(point=False, strokeWidth=2.5).encode(
+        x=alt.X("kelime sayısı", title="Yorumdaki kelime sayısı (60+ birleştirildi)"),
+        y=alt.Y("yorum", title="Yorum sayısı"),
+        color=alt.Color("sınıf", scale=RENK_OLCEGI),
+        tooltip=["sınıf", "kelime sayısı", "yorum"]).properties(height=300),
+        width="stretch")
+    st.write("👉 Yorumlar **kısa**: yarısı 9-11 kelimeden az. Dağılım **sağa çarpık** (az sayıda çok "
+             "uzun yorum var). **Olumlu** yorumlar biraz daha uzun; insanlar beğendikleri ürünü "
+             "daha ayrıntılı anlatıyor.")
+
+    st.subheader("C) Kelime sıklıkları")
+    k = st.columns(3)
+    k[0].metric("Toplam kelime (token)", f"{site['toplam_token']['ham']:,}".replace(",", "."))
+    k[1].metric("Farklı kelime", f"{site['sozluk']['ham']:,}".replace(",", "."))
+    k[2].metric("Yorum başına ort. kelime",
+                f"{site['toplam_token']['ham'] / site['temiz_satir']:.1f}")
+    n = st.slider("Her sınıf için kaç kelime gösterilsin?", 5, 40, 15)
+    kolonlar = st.columns(3)
+    for kol, s in zip(kolonlar, SIRA):
+        df_k = pd.DataFrame(site["en_sik"][s][:n], columns=["kelime", "frekans"])
+        kol.markdown(f"**{EMOJI[s]} {s}**")
+        kol.altair_chart(alt.Chart(df_k).mark_bar(color=RENK[s]).encode(
+            x=alt.X("frekans", title="Frekans"), y=alt.Y("kelime", sort="-x", title=None),
+            tooltip=["kelime", "frekans"]).properties(height=22 * n), width="stretch")
+    st.write("👉 'çok, güzel, ürün' her sınıfta sık. **Olumlu:** tavsiye, harika, gayet. "
+             "**Olumsuz:** hiç, değil, kötü, beğenmedim, iade, almayın. **Nötr:** ama, fakat, biraz, pek. "
+             "Nötr yorumlar çoğunlukla “güzel **ama** …” kalıbında, hem iyi hem kötü yön içeriyor.")
+    st.subheader("D) Kelime bulutları")
+    grafik("4_kelime_bulutlari.png", "Kelime ne kadar büyükse o sınıfta o kadar sık geçiyor")
 
 # ================================================================ 5
-elif bolum == BOLUMLER[4]:
-    st.markdown("""
-- **Tokenization:** Temiz metin boşluklardan bölünerek kelimelere (token) ayrılır.
-- **Stop words:** "ve, bir, bu, için" gibi anlam taşımayan sık kelimeler çıkarılır.
-  **Dikkat:** "değil, yok, hiç, ama, fakat" duyguyu değiştirdiği için bilerek *çıkarılmadı*.
-- **Stemming:** Kelimeler köküne indirilir (Snowball Türkçe kök bulucu). Kısa kelimeleri fazla
-  kırptığı için ("ürün → ür") yalnızca 5 harf ve üzeri kelimelere uygulanır.
-""")
-    ornek = st.text_input("Bir yorum yazın, adımları görün:",
-                          "Kargo çok hızlıydı ama ürünün kumaşı hiç beğenmediğim kalitedeydi")
+elif bolum == BOLUMLER[5]:
+    madde("Tokenization, stop words, stemming veya lemmatization gibi probleme uygun tekniklerin kullanılması")
+    c = st.columns(3)
+    with c[0]:
+        st.subheader("✂️ Tokenization")
+        st.write("Temiz metni boşluklardan bölüp kelimelere (token) ayırma. Model her token'ı ayrı bir özellik olarak görür.")
+        st.code('"ürün çok güzel"\n→ ["ürün", "çok", "güzel"]', language=None)
+    with c[1]:
+        st.subheader("🚫 Stop words")
+        st.write("‘ve, bir, bu, için, gibi’ gibi çok sık geçen ama duygu taşımayan kelimeleri atma. "
+                 f"Kendi hazırladığımız {len(STOP_WORDS)} kelimelik Türkçe liste kullanıldı.")
+        st.warning("**Önemli karar:** ‘değil, yok, hiç, ama, fakat’ hazır listelerde stop word sayılır, "
+                   "ama duyguyu tersine çevirdikleri için **bilerek silinmedi**. "
+                   "(‘güzel’ ≠ ‘güzel değil’)")
+    with c[2]:
+        st.subheader("🌱 Stemming")
+        st.write("Kelimeyi köküne indirme (Snowball Türkçe kök bulucu). Türkçe eklemeli bir dil: "
+                 "‘beğendim, beğenmedim, beğendiğim’ gibi binlerce biçim birleşir.")
+        st.write("Snowball kısa kelimeleri bozduğu için (‘ürün → ür’, ‘ama → am’) **yalnızca 5+ harfli** "
+                 "kelimelere uygulandı.")
+        st.caption("Lemmatization (sözlük tabanlı kök bulma) Türkçe için ağır kütüphaneler gerektirdiğinden "
+                   "stemming tercih edildi.")
+
+    st.subheader("✍️ Kendi cümlenizle adım adım görün")
+    ornek = st.text_input("Yorum:", "Kargo çok hızlıydı ama ürünün kumaşı hiç beğenmediğim kalitedeydi")
     t1 = tokenize(temizle(ornek))
     t2 = stop_word_cikar(t1)
     t3 = kok_bul(t2)
-    st.write("**Tokenization:**", t1)
-    st.write("**Stop word çıkarıldıktan sonra:**", t2)
-    st.write("**Stemming sonrası (modele giden metin):**", " ".join(t3))
+    st.table(pd.DataFrame({
+        "Adım": ["1. Tokenization", "2. Stop word çıkarma", "3. Stemming (modele giden)"],
+        "Sonuç": [" | ".join(t1), " | ".join(t2), " | ".join(t3)],
+        "Token sayısı": [len(t1), len(t2), len(t3)]}))
+
+    st.subheader("Bu adımların tüm veriye etkisi")
+    sz = site["sozluk"]
+    sozluk = pd.DataFrame({"aşama": ["Ham (temizlenmiş)", "Stop word sonrası", "Stemming sonrası"],
+                           "farklı kelime": [sz["ham"], sz["stopword_sonrasi"], sz["stemming_sonrasi"]]})
+    c1, c2 = st.columns([2, 1])
+    c1.altair_chart(alt.Chart(sozluk).mark_bar(color="#264653").encode(
+        x=alt.X("aşama", sort=None, title=None), y=alt.Y("farklı kelime", title="Sözlük büyüklüğü"),
+        tooltip=["aşama", "farklı kelime"]).properties(height=260), width="stretch")
+    azalma = (1 - sz["stemming_sonrasi"] / sz["ham"]) * 100
+    c2.metric("Stemming ile sözlük küçülmesi", f"%{azalma:.0f}")
+    c2.metric("Stop word ile atılan token", f"{site['toplam_token']['ham'] - site['toplam_token']['stopword_sonrasi']:,}".replace(",", "."))
+
+    st.subheader("Deney: Stemming başarıyı artırdı mı?")
+    st.dataframe(pd.DataFrame(bilgi["stemming_deneyi"]), hide_index=True)
+    st.write("👉 Fark yok denecek kadar küçük (0,0001). Veri büyük olduğu için model kelimelerin ekli "
+             "biçimlerini zaten ayrı ayrı öğrenebiliyor. Stemming sözlüğü ~%44 küçülttüğü için modeli "
+             "sadeleştiriyor; bu yüzden kullanıldı. Küçük veri setlerinde etkisi daha büyük olur.")
     with st.expander(f"Kullanılan stop word listesi ({len(STOP_WORDS)} kelime)"):
         st.write(", ".join(sorted(STOP_WORDS)))
-    st.subheader("Ek deney: Stemming işe yarıyor mu?")
-    st.dataframe(stem_tablo.round(4), hide_index=True)
-    st.markdown("Fark çok küçük (0,0001). Veri büyük olduğu için model kelimelerin ekli "
-                "biçimlerini zaten ayrı ayrı öğrenebiliyor; stemming sözlüğü küçülttüğü için kullanıldı.")
 
 # ================================================================ 6
-elif bolum == BOLUMLER[5]:
-    st.markdown("""
-Makine öğrenmesi modelleri metni değil sayıyı anlar. İki yöntem karşılaştırıldı:
+elif bolum == BOLUMLER[6]:
+    madde("TF-IDF, Bag of Words veya Embedding gibi yöntemlerle metinlerin sayısal olarak temsil edilmesi")
+    st.write("Makine öğrenmesi modelleri metni değil **sayıyı** anlar. Her yorum, sözlükteki her kelime "
+             "için bir sayı içeren uzun bir vektöre dönüştürülür. İki yöntem karşılaştırıldı:")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("🎒 Bag of Words (BoW)")
+        st.write("Her kelimenin yorumda **kaç kez geçtiğini** sayar. Kelime sırası dikkate alınmaz "
+                 "(kelimeler bir torbaya atılmış gibi).")
+        st.latex(r"x_{kelime} = \text{yorumdaki tekrar sayısı}")
+    with c2:
+        st.subheader("⚖️ TF-IDF")
+        st.write("Kelime bu yorumda **sık** ama tüm veride **nadir** ise ağırlığı yüksek olur. Her yerde "
+                 "geçen ‘ürün’ gibi kelimelerin etkisi düşer, ‘berbat’ gibi ayırt edicilerin etkisi artar.")
+        st.latex(r"\text{TF-IDF} = TF \times \log\frac{N}{df}")
+        st.caption("N: toplam yorum sayısı, df: kelimenin geçtiği yorum sayısı")
+    st.subheader("Kullanılan ayarlar")
+    st.table(pd.DataFrame({
+        "Ayar": ["ngram_range=(1, 2)", "min_df=3", "max_features=100.000", "sublinear_tf=True (TF-IDF)"],
+        "Anlamı": ["Tek kelimeler + ikili kelime grupları (‘kötü değil’, ‘tavsiye etmiyor’)",
+                   "3'ten az yorumda geçen ifadeler atılır (yazım hatası, gürültü)",
+                   "En sık 100 bin ifade tutulur (hız ve bellek)",
+                   "Tekrar sayısının logaritması alınır (10 kez geçen kelime 10 kat ağır olmaz)"]}))
 
-- **Bag of Words (BoW):** Her yorum, her kelimenin o yorumda **kaç kez** geçtiğini gösteren bir vektör olur.
-- **TF-IDF:** `TF (yorumdaki sıklık) × IDF = log(N / kelimenin geçtiği yorum sayısı)`.
-  Her yerde geçen kelimelerin ("ürün") ağırlığı düşer, ayırt edici kelimelerin ("berbat") ağırlığı artar.
-
-**Ortak ayarlar:** tek kelimeler + ikili kelime grupları (`ngram_range=(1,2)`, ör. "kötü değil"),
-en az 3 yorumda geçme şartı (`min_df=3`), en fazla 100.000 özellik.
-""")
+    st.subheader("✍️ Deneyin: kendi yorumlarınızın BoW ve TF-IDF matrisi")
     from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
-    st.subheader("Küçük örnek")
-    cumleler = ["ürün çok güzel", "ürün hiç güzel değil", "kargo çok hızlı ürün güzel"]
-    st.write("Örnek yorumlar (ön işlenmiş):", cumleler)
-    bow = CountVectorizer()
-    st.write("**Bag of Words**")
-    st.dataframe(pd.DataFrame(bow.fit_transform(cumleler).toarray(),
-                              columns=bow.get_feature_names_out()), width="stretch")
-    tf = TfidfVectorizer()
-    st.write("**TF-IDF** (her yorumda geçen 'ürün' kelimesinin ağırlığı düşük)")
-    st.dataframe(pd.DataFrame(tf.fit_transform(cumleler).toarray(),
-                              columns=tf.get_feature_names_out()).round(2), width="stretch")
+    girdi = st.text_area("Her satıra bir yorum:", "ürün çok güzel\nürün hiç güzel değil\nkargo çok hızlı ürün güzel")
+    cumleler = [on_isle(s) for s in girdi.splitlines() if s.strip()]
+    if len(cumleler) >= 2:
+        c1, c2 = st.columns(2)
+        bow = CountVectorizer(token_pattern=r"\S+")
+        c1.markdown("**Bag of Words**")
+        c1.dataframe(pd.DataFrame(bow.fit_transform(cumleler).toarray(), columns=bow.get_feature_names_out(),
+                                  index=[f"yorum {i + 1}" for i in range(len(cumleler))]), width="stretch")
+        tf = TfidfVectorizer(token_pattern=r"\S+")
+        c2.markdown("**TF-IDF**")
+        c2.dataframe(pd.DataFrame(tf.fit_transform(cumleler).toarray(), columns=tf.get_feature_names_out(),
+                                  index=[f"yorum {i + 1}" for i in range(len(cumleler))]).round(2)
+                     .style.background_gradient(cmap="Greens", axis=None), width="stretch")
+        st.caption("Her yorumda geçen kelimelerin TF-IDF değeri düşük, sadece bir yorumda geçenlerin yüksek.")
+    st.info("**Embedding** (Word2Vec, BERT vb.) kelimeleri anlam taşıyan yoğun vektörlerle temsil eder. "
+            "Hoca ‘TF-IDF, BoW veya Embedding’ dediği için bu projede BoW ve TF-IDF seçildi; "
+            "embedding tabanlı BERTurk gelecek çalışma olarak önerildi.")
 
 # ================================================================ 7
-elif bolum == BOLUMLER[6]:
-    st.markdown(f"""
-Veri **%80 eğitim ({bilgi['egitim_boyutu']:,} yorum)** ve **%20 test ({bilgi['test_boyutu']:,} yorum)**
-olarak, sınıf oranları korunarak bölündü. 2 temsil × 3 algoritma = **6 model** eğitildi.
-
-| Algoritma | Nasıl çalışır? | Parametre |
-|---|---|---|
-| **Multinomial Naive Bayes** | Bayes teoremi: P(sınıf \\| kelimeler) ∝ P(sınıf) × Π P(kelime \\| sınıf). Kelimeleri bağımsız varsayar, çok hızlıdır. | alpha = 0,5 |
-| **Lojistik Regresyon** | Her kelimeye her sınıf için bir ağırlık öğrenir; toplamı softmax ile olasılığa çevirir. | C = 2,0 |
-| **Doğrusal SVM (LinearSVC)** | Sınıfları en geniş marjla ayıran düzlemi bulur; seyrek metin verisinde güçlüdür. | C = 0,3 |
-
-Her model bir scikit-learn `Pipeline` içinde (temsil + algoritma) eğitildi. Kod: `src/model_egitimi.py`.
-""")
+elif bolum == BOLUMLER[7]:
+    madde("Tercihe bağlı bir algoritmanın veya model yaklaşımının uygulanması")
+    k = st.columns(3)
+    k[0].metric("Eğitim verisi (%80)", f"{bilgi['egitim_boyutu']:,}".replace(",", "."))
+    k[1].metric("Test verisi (%20)", f"{bilgi['test_boyutu']:,}".replace(",", "."))
+    k[2].metric("Model sayısı", "2 temsil × 3 algoritma = 6")
+    st.write("Veri, sınıf oranları korunarak (**stratified**) bölündü. Model eğitimde test verisini hiç "
+             "görmez; test skoru modelin **yeni** yorumlardaki başarısını ölçer.")
+    c = st.columns(3)
+    with c[0]:
+        st.subheader("🎲 Naive Bayes")
+        st.write("Bayes teoremi: bir yorumun bir sınıfta olma olasılığını, kelimelerin o sınıfta görülme "
+                 "olasılıklarından hesaplar. Kelimeleri birbirinden bağımsız varsayar (‘naive’).")
+        st.latex(r"P(sınıf|yorum) \propto P(sınıf)\prod P(kelime|sınıf)")
+        st.markdown("➕ çok hızlı, az veriyle iyi  \n➖ kelime ilişkilerini görmez  \n⚙️ `alpha = 0,5`")
+    with c[1]:
+        st.subheader("📈 Lojistik Regresyon")
+        st.write("Her kelimeye her sınıf için bir **ağırlık** öğrenir. Ağırlıkların toplamı softmax "
+                 "fonksiyonuyla olasılığa çevrilir.")
+        st.latex(r"P(sınıf) = \frac{e^{w \cdot x}}{\sum e^{w' \cdot x}}")
+        st.markdown("➕ olasılık verir, yorumlanabilir  \n➖ doğrusal sınır  \n⚙️ `C = 2,0`")
+    with c[2]:
+        st.subheader("📐 Doğrusal SVM")
+        st.write("Sınıfları birbirinden **en geniş boşlukla (marj)** ayıran düzlemi bulur. Yüksek "
+                 "boyutlu ve seyrek metin verisinde çok güçlüdür.")
+        st.latex(r"\min \tfrac{1}{2}\|w\|^2 + C\sum \xi_i")
+        st.markdown("➕ metinde çok başarılı  \n➖ doğrudan olasılık vermez  \n⚙️ `C = 0,3`")
+    st.subheader("Uygulama süreci")
+    st.code("""Pipeline([
+    ("temsil", TfidfVectorizer(ngram_range=(1, 2), min_df=3)),   # veya CountVectorizer (BoW)
+    ("model",  LogisticRegression(C=2.0)),                        # veya MultinomialNB / LinearSVC
+])
+pipe.fit(egitim_metinleri, egitim_etiketleri)     # eğitim
+tahmin = pipe.predict(test_metinleri)             # test""", language="python")
+    st.subheader("Eğitim süreleri")
+    sure = tablo.assign(model=tablo["Temsil"] + " + " + tablo["Model"])
+    st.altair_chart(alt.Chart(sure).mark_bar(color="#e9c46a").encode(
+        x=alt.X("Eğitim süresi (sn)", title="Saniye"), y=alt.Y("model", sort="-x", title=None),
+        tooltip=["model", "Eğitim süresi (sn)"]).properties(height=230), width="stretch")
 
 # ================================================================ 8
-elif bolum == BOLUMLER[7]:
-    st.markdown("Ölçütler test verisinde, **macro ortalama** ile (3 sınıfa eşit ağırlık) hesaplandı.")
-    st.dataframe(tablo.round(4), hide_index=True, width="stretch")
-    grafik("5_model_karsilastirma.png", "6 modelin macro F1 skorları")
-    st.subheader("Karışıklık matrisi")
-    secenekler = [f"{m['temsil']} + {m['model']}" for m in bilgi["modeller"]]
-    secim = st.selectbox("Model seçin:", secenekler, index=0)
-    m = bilgi["modeller"][secenekler.index(secim)]
-    cm = pd.DataFrame(m["karisiklik_matrisi"], index=[f"gerçek: {s}" for s in bilgi["siniflar"]],
-                      columns=[f"tahmin: {s}" for s in bilgi["siniflar"]])
-    st.dataframe(cm, width="stretch")
-    st.caption("Satırlar gerçek sınıf, sütunlar modelin tahmini. Köşegen = doğru tahminler.")
-    with st.expander("Ölçütlerin anlamı"):
+elif bolum == BOLUMLER[8]:
+    madde("Probleme uygun performans ölçütlerinin hesaplanması ve modellerin karşılaştırılması")
+    with st.expander("📖 Ölçütler ne anlama geliyor?", expanded=True):
         st.markdown("""
-- **Accuracy:** doğru tahmin / tüm tahminler
-- **Precision:** "olumlu" dediklerimizin ne kadarı gerçekten olumlu? TP / (TP + FP)
-- **Recall:** gerçekte olumlu olanların ne kadarını bulduk? TP / (TP + FN)
-- **F1:** precision ve recall'un harmonik ortalaması
+| Ölçüt | Formül | Soru |
+|---|---|---|
+| **Accuracy** | doğru / tümü | Yorumların yüzde kaçını doğru bildik? |
+| **Precision** | TP / (TP + FP) | “Olumsuz” dediklerimizin ne kadarı gerçekten olumsuz? |
+| **Recall** | TP / (TP + FN) | Gerçek olumsuz yorumların ne kadarını yakalayabildik? |
+| **F1** | 2·P·R / (P + R) | Precision ve recall'un dengeli ortalaması |
+| **Macro ortalama** | 3 sınıfın düz ortalaması | Her sınıfa eşit önem verir |
 """)
+    st.subheader("6 modelin karşılaştırması (test verisi)")
+    goster = tablo.copy()
+    goster.insert(0, "Sıra", range(1, len(goster) + 1))
+    st.dataframe(goster.round(4).style.highlight_max(subset=["Accuracy", "Precision", "Recall", "F1"],
+                                                     color="#cdeee9"), hide_index=True, width="stretch")
+    uzun = tablo.assign(model=tablo["Temsil"] + " + " + tablo["Model"]).melt(
+        id_vars="model", value_vars=["Accuracy", "Precision", "Recall", "F1"], var_name="ölçüt", value_name="skor")
+    st.altair_chart(alt.Chart(uzun).mark_bar(clip=True).encode(
+        x=alt.X("skor", scale=alt.Scale(domain=[0.75, 0.81]), title="Skor (eksen 0,75'ten başlıyor)"),
+        y=alt.Y("ölçüt", title=None), color=alt.Color("ölçüt", legend=None),
+        row=alt.Row("model", sort=list(goster["Temsil"] + " + " + goster["Model"]), title=None,
+                    header=alt.Header(labelAngle=0, labelAlign="left")),
+        tooltip=["model", "ölçüt", alt.Tooltip("skor", format=".4f")]).properties(height=70, width=500))
+    st.write("👉 **TF-IDF + Lojistik Regresyon** en iyi. TF-IDF her algoritmada BoW'dan iyi ya da eşit. "
+             "İlk 4 model arasındaki fark çok küçük (< 0,004); **Naive Bayes** 3 saniyede eğitilip neredeyse "
+             "aynı başarıya ulaşıyor.")
+
+    st.subheader("Seçilen modelin ayrıntısı")
+    secim = st.selectbox("Model seçin:", MODEL_ADLARI, index=0)
+    m = bilgi["modeller"][MODEL_ADLARI.index(secim)]
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**Sınıf bazında skorlar**")
+        ss = pd.DataFrame(m["sinif_skorlari"]).T.reindex(SIRA)
+        ss.columns = ["Precision", "Recall", "F1"]
+        st.dataframe(ss, width="stretch")
+        st.caption("Nötr sınıf her modelde en zor sınıf.")
+    with c2:
+        st.markdown("**Karışıklık matrisi**")
+        cm = pd.DataFrame([{"gerçek": g, "tahmin": t, "adet": m["karisiklik_matrisi"][i][j]}
+                           for i, g in enumerate(SIRA) for j, t in enumerate(SIRA)])
+        taban = alt.Chart(cm).encode(x=alt.X("tahmin", sort=SIRA, title="Modelin tahmini"),
+                                     y=alt.Y("gerçek", sort=SIRA, title="Gerçek sınıf"))
+        st.altair_chart((taban.mark_rect().encode(color=alt.Color("adet", scale=alt.Scale(scheme="blues"), legend=None))
+                         + taban.mark_text(fontSize=16).encode(
+                             text="adet", color=alt.condition("datum.adet > 4000", alt.value("white"), alt.value("black"))))
+                        .properties(height=280), width="stretch")
+        st.caption("Köşegen (sol üstten sağ alta) = doğru tahminler.")
 
 # ================================================================ 9
-elif bolum == BOLUMLER[8]:
-    secenekler = [f"{m['temsil']} + {m['model']}" for m in bilgi["modeller"]]
-    secim = st.selectbox("Model seçin (varsayılan: en iyi model):", secenekler, index=0)
-    m = bilgi["modeller"][secenekler.index(secim)]
-    st.caption(f"Bu modelin test sonucu: Accuracy {m['test_skorlari']['Accuracy']:.3f} · "
-               f"Macro F1 {m['test_skorlari']['F1']:.3f}")
-    model = modeli_yukle(m["dosya"])
+elif bolum == BOLUMLER[9]:
+    madde("Yeni metinler üzerinde modelin test edilmesi")
+    st.write("Aşağıya veri setinde **olmayan** yeni yorumlar yazın. Model önce metni aynı ön işleme "
+             "adımlarından geçirir, sonra her sınıfın olasılığını hesaplar.")
+    hazir = {
+        "Karışık örnekler": "Ürün güzel ama kargo çok geç geldi\nHarika bir ürün, herkese tavsiye ederim\nBir haftada bozuldu, kesinlikle almayın",
+        "Olumsuzluk ekleri": "Güzel değil\nKötü değil\nHiç beğenmedim\nBeğenmemezlik edemedim",
+        "Nötr örnekler": "Fiyatına göre idare eder\nKokusu güzel ama kalıcılığı pek yok\nNe iyi ne kötü, ortalama bir ürün",
+    }
+    secili = st.radio("Hazır örnek seçin ya da kutuya kendiniz yazın:", list(hazir), horizontal=True)
+    yorumlar = st.text_area("Yorum(lar), her satıra bir tane:", hazir[secili], height=120)
+    metinler = [s for s in yorumlar.splitlines() if s.strip()]
 
-    yorumlar = st.text_area("Yorum(lar) yazın, her satıra bir tane:",
-                            "Ürün güzel ama kargo çok geç geldi\n"
-                            "Harika bir ürün, herkese tavsiye ederim\n"
-                            "Bir haftada bozuldu, kesinlikle almayın",
-                            height=120)
-    if st.button("Tahmin et", type="primary"):
-        metinler = [s for s in yorumlar.splitlines() if s.strip()]
-        islenmis = [on_isle(s) for s in metinler]
-        olasilik = pd.DataFrame(model.predict_proba(islenmis), columns=model.classes_)
-        olasilik = olasilik[["olumlu", "notr", "olumsuz"]]
-        for metin, (_, satir) in zip(metinler, olasilik.iterrows()):
-            tahmin = satir.idxmax()
-            st.markdown(f"**{metin}**  \n{EMOJI[tahmin]} **{tahmin.upper()}** "
-                        f"(%{satir.max() * 100:.1f}) · olumlu %{satir['olumlu'] * 100:.1f} · "
-                        f"nötr %{satir['notr'] * 100:.1f} · olumsuz %{satir['olumsuz'] * 100:.1f}")
-        if len(metinler) == 1:
-            st.bar_chart(olasilik.iloc[0], horizontal=True)
+    sekme1, sekme2 = st.tabs(["🎯 Tek model ile tahmin", "⚖️ 6 modeli karşılaştır"])
+    with sekme1:
+        secim = st.selectbox("Model (varsayılan: en iyi model):", MODEL_ADLARI, index=0)
+        m = bilgi["modeller"][MODEL_ADLARI.index(secim)]
+        st.caption(f"Bu modelin test sonucu: Accuracy {m['test_skorlari']['Accuracy']:.3f} · "
+                   f"Macro F1 {m['test_skorlari']['F1']:.3f}")
+        if metinler:
+            sonuc = tahmin_tablosu(modeli_yukle(m["dosya"]), metinler)
+            for metin, (_, s) in zip(metinler, sonuc.iterrows()):
+                c1, c2 = st.columns([2, 3])
+                c1.markdown(f"**“{metin}”**  \n### {EMOJI[s['tahmin']]} {s['tahmin'].upper()} "
+                            f"%{s[s['tahmin']] * 100:.0f}")
+                olas = pd.DataFrame({"sınıf": SIRA, "olasılık": [s[k] for k in SIRA]})
+                c2.altair_chart(alt.Chart(olas).mark_bar().encode(
+                    x=alt.X("olasılık", scale=alt.Scale(domain=[0, 1]), axis=alt.Axis(format="%"), title=None),
+                    y=alt.Y("sınıf", sort=SIRA, title=None),
+                    color=alt.Color("sınıf", scale=RENK_OLCEGI, legend=None),
+                    tooltip=["sınıf", alt.Tooltip("olasılık", format=".1%")]).properties(height=110),
+                    width="stretch")
+                with st.expander("Model bu yorumu nasıl gördü?"):
+                    st.write("Modele giden metin:", on_isle(metin) or "(boş)")
+                st.divider()
+    with sekme2:
+        if metinler:
+            satirlar = []
+            for ad, m in zip(MODEL_ADLARI, bilgi["modeller"]):
+                sonuc = tahmin_tablosu(modeli_yukle(m["dosya"]), metinler)
+                for metin, (_, s) in zip(metinler, sonuc.iterrows()):
+                    satirlar.append({"yorum": metin, "model": ad,
+                                     "tahmin": f"{EMOJI[s['tahmin']]} {s['tahmin']} (%{s[s['tahmin']] * 100:.0f})"})
+            pivot = pd.DataFrame(satirlar).pivot(index="yorum", columns="model", values="tahmin")
+            st.dataframe(pivot[MODEL_ADLARI].reindex(metinler), width="stretch")
+            st.caption("Sütunlar test başarısına göre soldan sağa sıralı.")
 
 # ================================================================ 10
-elif bolum == BOLUMLER[9]:
-    grafik("6_karisiklik_matrisi.png", "En iyi modelin karışıklık matrisi")
-    grafik("7_etkili_kelimeler.png", "Her sınıfı en çok belirleyen ifadeler (lojistik regresyon ağırlıkları)")
-    st.subheader("Yorum")
+elif bolum == BOLUMLER[10]:
+    madde("Elde edilen sonuçların görselleştirilmesi ve yorumlanması")
+    st.subheader("A) Model hangi kelimelere bakıyor?")
+    grafik("7_etkili_kelimeler.png", "Lojistik regresyonda her sınıfı en çok belirleyen 15 ifade (model ağırlıkları)")
+    st.write("👉 Model mantıklı kelimeler öğrenmiş: **olumlu** → harika, mükemmel, çok güzel; **olumsuz** → "
+             "beğenmedi, iade, berbat, tavsiye etmiyor, almayın; **nötr** → ama, fakat, biraz, idare. "
+             "**İkili kelime grupları işe yaradı:** ‘küçük değil’ olumlu, ‘kötü değil’ nötr sınıfını belirliyor.")
+    st.subheader("B) Hangi sınıflar karışıyor?")
+    grafik("6_karisiklik_matrisi.png", "En iyi modelin karışıklık matrisi (sağdaki: oranlar)")
+    st.write("👉 Olumlu ve olumsuz yorumlar **neredeyse hiç karışmıyor** (%2-3). Hataların çoğu **nötr** "
+             "sınıfta: nötr yorumlar hem olumlu hem olumsuz ifade içeriyor. Bu, insanların bile "
+             "zorlandığı bir ayrım (veride 1.050 çelişkili etiket bulunması da bunu gösteriyor).")
+    st.subheader("C) Hata analizi: modelin yanlış bildiği gerçek test yorumları")
+    hata = pd.DataFrame(bilgi["hatali_ornekler"]).rename(
+        columns={"yorum": "Yorum", "etiket": "Gerçek", "tahmin": "Modelin tahmini"})
+    n = st.slider("Kaç örnek?", 5, 60, 12)
+    st.dataframe(hata.head(n), hide_index=True, width="stretch")
+    st.write("👉 Hataların çoğu ya **etiketin kendisinin tartışmalı** olduğu yorumlar ya da yazım hatası, "
+             "ironi veya bağlam gerektiren cümleler (‘cildim hassas olduğu için sivilce yaptı’).")
+    st.subheader("D) Sonuç")
     st.markdown(f"""
-- En iyi model **{en_iyi['temsil']} + {en_iyi['model']}**: doğruluk
-  **%{en_iyi_skor['Accuracy'] * 100:.1f}**, macro F1 **{en_iyi_skor['F1']:.3f}**.
-- **TF-IDF** her algoritmada BoW'dan iyi ya da eşit çıktı. İlk üç model arasındaki fark çok küçük (~0,003);
-  Naive Bayes birkaç saniyede eğitilip neredeyse aynı başarıya ulaştı.
-- **Olumlu ve olumsuz** yorumlar birbirine neredeyse hiç karışmıyor. Hataların çoğu **nötr** sınıfta:
-  nötr yorumlar "güzel **ama** ..." gibi hem olumlu hem olumsuz ifade içeriyor (nötr F1 ≈ 0,71).
-- Model mantıklı kelimeler öğrendi: olumlu → "harika, mükemmel, çok güzel"; olumsuz → "beğenmedi, iade,
-  berbat, tavsiye etmiyor"; nötr → "ama, fakat, biraz, idare". İkili gruplar işe yaradı: "küçük değil" olumlu,
-  "kötü değil" nötr.
-- Olumsuz yorumlarda "kumaş, beden, kalıp, dar" öne çıkıyor: giyimde en büyük şikâyet beden/kalıp.
-
-**Sınırlılıklar:** site/kategori bilgisi yok; yorumlar çoğunlukla kozmetik ve giyim; BoW/TF-IDF bağlamı
-ve ironiyi sınırlı yakalar; nötr etiketlerde tutarsızlık var. **Geliştirme:** BERTurk gibi transformer modelleri.
+- En iyi model **{en_iyi['temsil']} + {en_iyi['model']}**: doğruluk **%{en_iyi_skor['Accuracy'] * 100:.1f}**,
+  macro F1 **{en_iyi_skor['F1']:.3f}**. 10 yorumdan yaklaşık 8'i doğru sınıflandırılıyor.
+- Basit ve hızlı yöntemler (TF-IDF + doğrusal model) bu veri setinde güçlü sonuç veriyor.
 """)
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("💼 İşletmeye öneriler")
+        st.markdown("""
+- Gelen yorumlar otomatik etiketlenip **olumsuzlar** anında müşteri hizmetlerine yönlendirilmeli.
+- Ürün bazında **olumsuz yorum oranı** haftalık KPI olarak izlenmeli.
+- Olumsuzlarda öne çıkan **beden, kalıp, kumaş, iade**: giyimde beden tabloları ve ürün açıklamaları iyileştirilmeli.
+- **Nötr** (‘güzel ama…’) yorumlar ürünün geliştirilecek yönünü en net anlatan yorumlar; ürün ekibine raporlanmalı.
+""")
+    with c2:
+        st.subheader("⚠️ Sınırlılıklar")
+        st.markdown("""
+- Veride site / ürün kategorisi bilgisi yok.
+- Yorumlar ağırlıklı kozmetik ve giyim; başka alanlarda başarı düşebilir.
+- BoW/TF-IDF kelime sırasını ve bağlamı sınırlı yakalar; ironi anlaşılmaz.
+- Nötr sınıfın etiketleri tutarsız olabiliyor.
+""")
+        st.subheader("🔭 Gelecek çalışmalar")
+        st.markdown("BERTurk gibi Türkçe **transformer** modelleri (embedding tabanlı) ile özellikle nötr "
+                    "sınıfta iyileşme beklenir.")

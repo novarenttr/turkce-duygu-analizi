@@ -235,6 +235,12 @@ def main():
             "test_skorlari": {k: round(float(satir[k]), 4)
                               for k in ["Accuracy", "Precision", "Recall", "F1"]},
             "karisiklik_matrisi": cm_m,
+            "egitim_suresi": float(satir["Eğitim süresi (sn)"]),
+            # Sınıf bazında precision / recall / f1
+            "sinif_skorlari": {k: {o: round(v[o], 4) for o in ["precision", "recall", "f1-score"]}
+                               for k, v in classification_report(
+                                   test["etiket"], test_tahmin, labels=SIRA,
+                                   output_dict=True).items() if k in SIRA},
         })
         print(f"Kaydedildi: {dosya.name} ({dosya.stat().st_size / 1e6:.1f} MB)")
 
@@ -245,6 +251,11 @@ def main():
         "siniflar": SIRA,
         "modeller": modeller_bilgi,           # F1'e göre büyükten küçüğe sıralı
         "etkili_kelimeler": etkili,
+        # En iyi modelin test verisinde YANLIŞ bildiği örnekler (hata analizi için)
+        "hatali_ornekler": test.assign(tahmin=en_iyi_tahmin)
+            .query("tahmin != etiket").sample(60, random_state=1)
+            [["yorum", "etiket", "tahmin"]].to_dict("records"),
+        "stemming_deneyi": stem_tablo.round(4).to_dict("records"),
     }
     (KOK / "models" / "model_bilgisi.json").write_text(
         json.dumps(bilgi, ensure_ascii=False, indent=2), encoding="utf-8")
