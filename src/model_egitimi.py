@@ -35,9 +35,10 @@ import seaborn as sns
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import CountVectorizer, TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import (accuracy_score, classification_report,
+from sklearn.metrics import (accuracy_score, auc, classification_report,
                              confusion_matrix, f1_score, precision_score,
-                             recall_score)
+                             precision_recall_curve, recall_score, roc_curve,
+                             average_precision_score)
 from sklearn.model_selection import train_test_split
 from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import Pipeline
@@ -85,6 +86,56 @@ TEMSILLER = ["BoW", "TF-IDF"]
 MODELLER = ["Naive Bayes", "Lojistik Regresyon", "SVM (LinearSVC)"]
 
 
+def roc_hesapla(y_gercek, skorlar, siniflar):
+    """
+    Çok sınıflı ROC: her sınıf için 'bu sınıf mı, değil mi?' (one-vs-rest) eğrisi.
+    Site için eğri 60 noktaya indirilir. AUC = eğrinin altındaki alan (1 = mükemmel, 0,5 = yazı-tura).
+    """
+    sonuc = {}
+    izgara = np.linspace(0, 1, 60)
+    for i, sinif in enumerate(siniflar):
+        fpr, tpr, _ = roc_curve((np.asarray(y_gercek) == sinif).astype(int), skorlar[:, i])
+        y_ikili = (np.asarray(y_gercek) == sinif).astype(int)
+        prec, rec, _ = precision_recall_curve(y_ikili, skorlar[:, i])
+        # recall azalan sırada geldiği için çeviriyoruz; her recall için en iyi precision
+        prec_izgara = [float(prec[rec >= r].max()) for r in izgara]
+        sonuc[sinif] = {"auc": round(float(auc(fpr, tpr)), 4),
+                        "fpr": izgara.round(3).tolist(),
+                        "tpr": np.interp(izgara, fpr, tpr).round(4).tolist(),
+                        "ap": round(float(average_precision_score(y_ikili, skorlar[:, i])), 4),
+                        "recall": izgara.round(3).tolist(),
+                        "precision": np.round(prec_izgara, 4).tolist()}
+    return sonuc
+
+
+def ogrenme_egrisi(anahtar, egitim, test):
+    """
+    Öğrenme eğrisi: model eğitim verisinin %5, %10, ... %100'ü ile eğitilince
+    test başarısı nasıl değişiyor? Eğri düzleşiyorsa daha fazla veri az fayda sağlar.
+    """
+    sonuc = []
+    for oran in [0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0]:
+        parca = egitim.sample(frac=oran, random_state=RASTGELE) if oran < 1 else egitim
+        pipe = Pipeline([("temsil", temsil_olustur(anahtar[0])), ("model", model_olustur(anahtar[1]))])
+        pipe.fit(parca["islenmis"], parca["etiket"])
+        sonuc.append({"oran": oran, "yorum_sayisi": len(parca),
+                      "egitim_f1": round(f1_score(parca["etiket"], pipe.predict(parca["islenmis"]), average="macro"), 4),
+                      "test_f1": round(f1_score(test["etiket"], pipe.predict(test["islenmis"]), average="macro"), 4)})
+        print(f"  öğrenme eğrisi %{oran * 100:.0f}: test F1 = {sonuc[-1]['test_f1']}")
+    return sonuc
+
+
+def guven_histogrami(pipe, test):
+    olas = pipe.predict_proba(test["islenmis"])
+    tahmin = np.array(pipe.classes_)[olas.argmax(axis=1)]
+    guven = olas.max(axis=1)
+    dogru = tahmin == test["etiket"].values
+    araliklar = np.linspace(1 / 3, 1, 21)
+    return {"araliklar": araliklar.round(3).tolist(),
+            "dogru": np.histogram(guven[dogru], araliklar)[0].tolist(),
+            "yanlis": np.histogram(guven[~dogru], araliklar)[0].tolist()}
+
+
 def degerlendir(y_gercek, y_tahmin):
     """Çok sınıflı problemde 'macro' ortalama: 3 sınıfın skorlarının düz ortalaması."""
     return {
@@ -108,7 +159,7 @@ def main():
     print(f"Eğitim: {len(egitim)}  Test: {len(test)}")
 
     # ------------------------------------------------ 6 modeli eğit ve ölç
-    satirlar, pipeline_lar = [], {}
+    satirlar, pipeline_lar, roc_bilgi = [], {}, {}
     for temsil in TEMSILLER:
         for model_adi in MODELLER:
             pipe = Pipeline([("temsil", temsil_olustur(temsil)),
@@ -121,6 +172,10 @@ def main():
             satirlar.append({"Temsil": temsil, "Model": model_adi, **skor,
                              "Eğitim süresi (sn)": round(sure, 1)})
             pipeline_lar[(temsil, model_adi)] = (pipe, tahmin)
+            # ROC eğrisi için her sınıfın skoru (olasılık ya da SVM karar skoru)
+            skorlar = (pipe.predict_proba(test["islenmis"]) if hasattr(pipe, "predict_proba")
+                       else pipe.decision_function(test["islenmis"]))
+            roc_bilgi[(temsil, model_adi)] = roc_hesapla(test["etiket"], skorlar, list(pipe.classes_))
             print(f"{temsil:7s} + {model_adi:20s}  F1={skor['F1']:.4f}  "
                   f"Acc={skor['Accuracy']:.4f}  ({sure:.1f} sn)")
 
@@ -197,13 +252,15 @@ def main():
     agirlik = model.coef_ if hasattr(model, "coef_") else model.feature_log_prob_
     if not hasattr(model, "coef_"):
         agirlik = agirlik - agirlik.mean(axis=0)  # NB için sınıflar arası fark
-    etkili = {}
+    etkili, etkili_agirlik = {}, {}
     fig, eks = plt.subplots(1, 3, figsize=(15, 5))
     renk = {"olumlu": "#2a9d8f", "notr": "#8d99ae", "olumsuz": "#e76f51"}
     for ax, sinif in zip(eks, SIRA):
         i = list(model.classes_).index(sinif)
         en_ust = np.argsort(agirlik[i])[-15:]
         etkili[sinif] = kelimeler[en_ust][::-1].tolist()
+        en_ust25 = np.argsort(agirlik[i])[-25:][::-1]
+        etkili_agirlik[sinif] = [[kelimeler[j], round(float(agirlik[i][j]), 3)] for j in en_ust25]
         ax.barh(kelimeler[en_ust], agirlik[i][en_ust], color=renk[sinif])
         ax.set_title(f"'{sinif}' sınıfını en çok belirleyen 15 ifade")
         ax.set_xlabel("Model ağırlığı")
@@ -236,6 +293,7 @@ def main():
                               for k in ["Accuracy", "Precision", "Recall", "F1"]},
             "karisiklik_matrisi": cm_m,
             "egitim_suresi": float(satir["Eğitim süresi (sn)"]),
+            "roc": roc_bilgi[(temsil, model_adi)],
             # Sınıf bazında precision / recall / f1
             "sinif_skorlari": {k: {o: round(v[o], 4) for o in ["precision", "recall", "f1-score"]}
                                for k, v in classification_report(
@@ -251,6 +309,11 @@ def main():
         "siniflar": SIRA,
         "modeller": modeller_bilgi,           # F1'e göre büyükten küçüğe sıralı
         "etkili_kelimeler": etkili,
+        "etkili_agirlik": etkili_agirlik,
+        # En iyi modelin test verisindeki "emin olma" (en yüksek olasılık) dağılımı:
+        # doğru ve yanlış tahminler için ayrı ayrı 20 aralıklı histogram
+        "guven_hist": guven_histogrami(en_iyi_pipe, test),
+        "ogrenme_egrisi": ogrenme_egrisi(en_iyi_anahtar, egitim, test),
         # En iyi modelin test verisinde YANLIŞ bildiği örnekler (hata analizi için)
         "hatali_ornekler": test.assign(tahmin=en_iyi_tahmin)
             .query("tahmin != etiket").sample(60, random_state=1)

@@ -180,7 +180,21 @@ def main():
         ["yorum", "temiz", "islenmis"]].to_dict("records") for e in SIRA}
     uzunluk_hist = {e: df.loc[df["etiket"] == e, "kelime_sayisi"].clip(upper=60)
                     .value_counts().sort_index().to_dict() for e in SIRA}
+    # İkili kelime grupları (bigram): stop word'ler çıkarıldıktan sonra yan yana gelen kelimeler
+    bigram = {}
+    for e in SIRA:
+        sayac = Counter()
+        for metin in df.loc[df["etiket"] == e, "temiz"]:
+            t = stop_word_cikar(tokenize(metin))
+            sayac.update(" ".join(ikili) for ikili in zip(t, t[1:]))
+        bigram[e] = sayac.most_common(30)
+
+    # Sitedeki "yorum gezgini" için her sınıftan 3000 rastgele yorum
+    df.groupby("etiket").sample(3000, random_state=7)[["etiket", "yorum", "kelime_sayisi"]] \
+        .to_csv(SONUC / "ornek_yorumlar.csv", index=False)
+
     site = {
+        "bigram": bigram,
         "ham_satir": 150000, "temiz_satir": int(len(df)),
         "temizlik": {"eksik": 0, "bos": int(bos), "celiskili": int(len(celiskili)),
                      "tekrar": int(once - len(df))},
@@ -198,6 +212,9 @@ def main():
                          "stopword_sonrasi": int(sum(tum_sayac.values()))},
         "en_sik_ham": ham_kelime.most_common(20),
         "en_sik": {e: sinif_sayac[e].most_common(40) for e in SIRA},
+        # Sık 300 kelimenin her sınıftaki sayısı (kelime karşılaştırma grafiği için)
+        "kelime_sinif": [[k, sinif_sayac["olumlu"][k], sinif_sayac["notr"][k], sinif_sayac["olumsuz"][k]]
+                         for k, _ in tum_sayac.most_common(300)],
         "ornekler": ornekler,
     }
     import json
