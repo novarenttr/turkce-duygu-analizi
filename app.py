@@ -106,10 +106,10 @@ def ust_kisim():
     """Sayfanın en üstü: tanıtım alanı (hero) + hemen deneme kutusu."""
     st.markdown(f"""
 <div class="hero">
-  <div class="etiket">İşletme Analitiği · 2026-2027 Güz · Proje 2: Doğal Dil İşleme</div>
+  <div class="etiket">Doğal Dil İşleme · Makine Öğrenmesi</div>
   <h1>💬 Türkçe Yorumlarda Duygu Analizi</h1>
   <p>E-ticaret ürün yorumlarını makine öğrenmesiyle <b>olumlu 😊</b>, <b>nötr 😐</b> ve
-     <b>olumsuz 😞</b> olarak otomatik sınıflandıran bir proje.</p>
+     <b>olumsuz 😞</b> olarak otomatik sınıflandırır.</p>
   <div class="kartlar">
     <div class="kart"><b>150.000</b><span>Türkçe ürün yorumu</span></div>
     <div class="kart"><b>6</b><span>model karşılaştırıldı</span></div>
@@ -389,7 +389,7 @@ def bolum_6():
                      .style.background_gradient(cmap="Greens", axis=None), width="stretch")
         st.caption("Her yorumda geçen kelimelerin TF-IDF değeri düşük, sadece bir yorumda geçenlerin yüksek.")
     st.info("**Embedding** (Word2Vec, BERT vb.) kelimeleri anlam taşıyan yoğun vektörlerle temsil eder. "
-            "Bu projede daha hızlı ve yorumlanabilir oldukları için BoW ve TF-IDF seçildi; "
+            "Burada daha hızlı ve yorumlanabilir oldukları için BoW ve TF-IDF seçildi; "
             "embedding tabanlı BERTurk gelecek çalışma olarak önerildi.")
 
 # ================================================================ 7
@@ -587,7 +587,7 @@ def bolum_10():
 
 # ================================================================ SAYFA DÜZENİ
 ust_kisim()
-SEKMELER = st.tabs(["🏠 Proje", "📚 Veri seti", "🧹 Ön işleme", "📊 Keşifsel analiz",
+SEKMELER = st.tabs(["🏠 Hakkında", "📚 Veri seti", "🧹 Ön işleme", "📊 Keşifsel analiz",
                     "🔢 Temsil ve modeller", "📏 Performans", "🆕 Yeni metin testi", "💡 Sonuçlar"])
 with SEKMELER[0]:
     bolum_1()
