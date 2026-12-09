@@ -9,6 +9,7 @@ Kullanım (proje klasöründen):
 Sunumda hoca "yeni bir cümleyle dene" derse bu dosya ya da web sitesi kullanılır.
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -18,7 +19,8 @@ import pandas as pd
 from on_isleme import on_isle
 
 KOK = Path(__file__).resolve().parent.parent
-MODEL_DOSYASI = KOK / "models" / "duygu_modeli.joblib"
+# Hangi modelin en iyi olduğu model_egitimi.py tarafından bu dosyaya yazılır
+BILGI = json.loads((KOK / "models" / "model_bilgisi.json").read_text(encoding="utf-8"))
 
 # Veri setinde OLMAYAN, bizim yazdığımız yeni örnek yorumlar
 ORNEKLER = [
@@ -33,8 +35,10 @@ ORNEKLER = [
 ]
 
 
-def modeli_yukle():
-    return joblib.load(MODEL_DOSYASI)
+def modeli_yukle(dosya=None):
+    """dosya verilmezse en iyi model yüklenir. Diğerleri için models/ klasörüne bakın,
+    örn: modeli_yukle("bow_naive_bayes.joblib")"""
+    return joblib.load(KOK / "models" / (dosya or BILGI["en_iyi"]["dosya"]))
 
 
 def tahmin_et(model, metinler):
@@ -51,6 +55,7 @@ def tahmin_et(model, metinler):
 if __name__ == "__main__":
     metinler = sys.argv[1:] or ORNEKLER
     model = modeli_yukle()
+    print(f"Model: {BILGI['en_iyi']['temsil']} + {BILGI['en_iyi']['model']}\n")
     sonuc = tahmin_et(model, metinler)
     pd.set_option("display.width", 200)
     pd.set_option("display.max_colwidth", 70)

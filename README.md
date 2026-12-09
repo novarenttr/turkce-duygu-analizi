@@ -28,10 +28,10 @@ projesi ve bunu kullanan bir web sitesi (Streamlit).
 data/TRSAv1.csv              ham veri
 src/on_isleme.py             temizleme, tokenization, stop words, stemming
 src/eda.py                   veri temizliği + keşifsel veri analizi (grafikler)
-src/model_egitimi.py         BoW / TF-IDF + 3 model, karşılaştırma, en iyi modeli kaydetme
+src/model_egitimi.py         BoW / TF-IDF x 3 algoritma = 6 model, karşılaştırma, kaydetme
 src/tahmin.py                yeni metinlerde tahmin
 app.py                       web sitesi (Streamlit)
-models/                      kaydedilmiş en iyi model
+models/                      kaydedilmiş 6 model + model_bilgisi.json (en iyisi hangisi)
 outputs/figures/             grafikler
 outputs/results/             tablolar ve özetler
 ```

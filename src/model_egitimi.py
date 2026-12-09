@@ -17,7 +17,8 @@ Ne yapar?
    Toplam 2 x 3 = 6 model.
 5. Ek deney: en iyi model stemming OLMADAN da eğitilir (stemming işe yarıyor mu?).
 6. Accuracy, Precision, Recall, F1 hesaplar, tabloları ve grafikleri kaydeder.
-7. En iyi modeli models/duygu_modeli.joblib olarak kaydeder (web sitesi bunu kullanır).
+7. 6 modelin hepsini models/ klasörüne kaydeder (web sitesinde seçilebilsinler);
+   en iyisi models/model_bilgisi.json içinde belirtilir.
 """
 
 import json
@@ -46,7 +47,14 @@ KOK = Path(__file__).resolve().parent.parent
 TEMIZ_VERI = KOK / "data" / "temiz_veri.csv"
 GRAFIK = KOK / "outputs" / "figures"
 SONUC = KOK / "outputs" / "results"
-MODEL_DOSYASI = KOK / "models" / "duygu_modeli.joblib"
+MODEL_KLASORU = KOK / "models"
+
+
+def dosya_adi(temsil, model_adi):
+    """Örn: ('TF-IDF', 'Lojistik Regresyon') -> 'tfidf_lojistik_regresyon.joblib'"""
+    kisa = {"Naive Bayes": "naive_bayes", "Lojistik Regresyon": "lojistik_regresyon",
+            "SVM (LinearSVC)": "svm"}
+    return f"{temsil.lower().replace('-', '')}_{kisa[model_adi]}.joblib"
 
 SIRA = ["olumlu", "notr", "olumsuz"]
 RASTGELE = 42  # aynı sonuçları tekrar alabilmek için sabit tohum (seed)
@@ -90,7 +98,6 @@ def degerlendir(y_gercek, y_tahmin):
 def main():
     GRAFIK.mkdir(parents=True, exist_ok=True)
     SONUC.mkdir(parents=True, exist_ok=True)
-    MODEL_DOSYASI.parent.mkdir(parents=True, exist_ok=True)
 
     df = pd.read_csv(TEMIZ_VERI).dropna(subset=["islenmis"])
     print(f"Veri: {len(df)} yorum")
@@ -204,28 +211,43 @@ def main():
     plt.savefig(GRAFIK / "7_etkili_kelimeler.png", dpi=150)
     plt.close()
 
-    # ------------------------------------------------ En iyi modeli kaydet
-    # LinearSVC olasılık (yüzde) vermez. Web sitesinde "% kaç emin" göstermek
-    # için en iyi modeli CalibratedClassifierCV ile sarıp tüm veride yeniden
-    # eğitiyoruz. Bu, tahmin edilen sınıfı değiştirmez; sadece skoru olasılığa çevirir.
-    son_model = model_olustur(en_iyi_anahtar[1])
-    if not hasattr(son_model, "predict_proba"):
-        son_model = CalibratedClassifierCV(son_model, cv=3)
-    son_pipe = Pipeline([("temsil", temsil_olustur(en_iyi_anahtar[0])),
-                         ("model", son_model)])
-    son_pipe.fit(df["islenmis"], df["etiket"])
-    joblib.dump(son_pipe, MODEL_DOSYASI, compress=3)
+    # ------------------------------------------------ 6 modeli de kaydet
+    # Web sitesinde 6 modelden biri seçilip yeni metin denenebilsin diye her
+    # model TÜM veriyle (eğitim + test) yeniden eğitilip kaydedilir.
+    # LinearSVC olasılık (yüzde) vermez; CalibratedClassifierCV ile sarılır.
+    # Bu, tahmin edilen sınıfı neredeyse hiç değiştirmez, skoru olasılığa çevirir.
+    MODEL_KLASORU.mkdir(parents=True, exist_ok=True)
+    modeller_bilgi = []
+    for _, satir in tablo.iterrows():
+        temsil, model_adi = satir["Temsil"], satir["Model"]
+        son_model = model_olustur(model_adi)
+        if not hasattr(son_model, "predict_proba"):
+            son_model = CalibratedClassifierCV(son_model, cv=3)
+        son_pipe = Pipeline([("temsil", temsil_olustur(temsil)), ("model", son_model)])
+        son_pipe.fit(df["islenmis"], df["etiket"])
+        dosya = MODEL_KLASORU / dosya_adi(temsil, model_adi)
+        joblib.dump(son_pipe, dosya, compress=3)
+        # Bu modelin TEST verisindeki karışıklık matrisi (site için)
+        _, test_tahmin = pipeline_lar[(temsil, model_adi)]
+        cm_m = confusion_matrix(test["etiket"], test_tahmin, labels=SIRA).tolist()
+        modeller_bilgi.append({
+            "temsil": temsil, "model": model_adi, "dosya": dosya.name,
+            "test_skorlari": {k: round(float(satir[k]), 4)
+                              for k in ["Accuracy", "Precision", "Recall", "F1"]},
+            "karisiklik_matrisi": cm_m,
+        })
+        print(f"Kaydedildi: {dosya.name} ({dosya.stat().st_size / 1e6:.1f} MB)")
+
     bilgi = {
-        "temsil": en_iyi_anahtar[0], "model": en_iyi_anahtar[1],
-        "test_skorlari": {k: round(float(en_iyi[k]), 4) for k in skor_ky},
+        "en_iyi": {"temsil": en_iyi_anahtar[0], "model": en_iyi_anahtar[1],
+                   "dosya": dosya_adi(*en_iyi_anahtar)},
         "egitim_boyutu": len(egitim), "test_boyutu": len(test),
+        "siniflar": SIRA,
+        "modeller": modeller_bilgi,           # F1'e göre büyükten küçüğe sıralı
         "etkili_kelimeler": etkili,
     }
     (KOK / "models" / "model_bilgisi.json").write_text(
         json.dumps(bilgi, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Model kaydedildi: {MODEL_DOSYASI} "
-          f"({MODEL_DOSYASI.stat().st_size / 1e6:.1f} MB)")
-
 
 if __name__ == "__main__":
     main()

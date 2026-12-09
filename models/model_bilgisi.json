@@ -1,14 +1,186 @@
 {
-  "temsil": "TF-IDF",
-  "model": "Lojistik Regresyon",
-  "test_skorlari": {
-    "Accuracy": 0.7971,
-    "Precision": 0.7963,
-    "Recall": 0.7953,
-    "F1": 0.7954
+  "en_iyi": {
+    "temsil": "TF-IDF",
+    "model": "Lojistik Regresyon",
+    "dosya": "tfidf_lojistik_regresyon.joblib"
   },
   "egitim_boyutu": 109295,
   "test_boyutu": 27324,
+  "siniflar": [
+    "olumlu",
+    "notr",
+    "olumsuz"
+  ],
+  "modeller": [
+    {
+      "temsil": "TF-IDF",
+      "model": "Lojistik Regresyon",
+      "dosya": "tfidf_lojistik_regresyon.joblib",
+      "test_skorlari": {
+        "Accuracy": 0.7971,
+        "Precision": 0.7963,
+        "Recall": 0.7953,
+        "F1": 0.7954
+      },
+      "karisiklik_matrisi": [
+        [
+          8200,
+          1123,
+          153
+        ],
+        [
+          1507,
+          6222,
+          1084
+        ],
+        [
+          289,
+          1387,
+          7359
+        ]
+      ]
+    },
+    {
+      "temsil": "TF-IDF",
+      "model": "SVM (LinearSVC)",
+      "dosya": "tfidf_svm.joblib",
+      "test_skorlari": {
+        "Accuracy": 0.7963,
+        "Precision": 0.7951,
+        "Recall": 0.7942,
+        "F1": 0.794
+      },
+      "karisiklik_matrisi": [
+        [
+          8281,
+          1061,
+          134
+        ],
+        [
+          1601,
+          6117,
+          1095
+        ],
+        [
+          298,
+          1378,
+          7359
+        ]
+      ]
+    },
+    {
+      "temsil": "TF-IDF",
+      "model": "Naive Bayes",
+      "dosya": "tfidf_naive_bayes.joblib",
+      "test_skorlari": {
+        "Accuracy": 0.7935,
+        "Precision": 0.7948,
+        "Recall": 0.7915,
+        "F1": 0.792
+      },
+      "karisiklik_matrisi": [
+        [
+          8281,
+          1080,
+          115
+        ],
+        [
+          1657,
+          6237,
+          919
+        ],
+        [
+          360,
+          1511,
+          7164
+        ]
+      ]
+    },
+    {
+      "temsil": "BoW",
+      "model": "Naive Bayes",
+      "dosya": "bow_naive_bayes.joblib",
+      "test_skorlari": {
+        "Accuracy": 0.7927,
+        "Precision": 0.795,
+        "Recall": 0.791,
+        "F1": 0.7919
+      },
+      "karisiklik_matrisi": [
+        [
+          8194,
+          1158,
+          124
+        ],
+        [
+          1598,
+          6337,
+          878
+        ],
+        [
+          334,
+          1571,
+          7130
+        ]
+      ]
+    },
+    {
+      "temsil": "BoW",
+      "model": "Lojistik Regresyon",
+      "dosya": "bow_lojistik_regresyon.joblib",
+      "test_skorlari": {
+        "Accuracy": 0.7816,
+        "Precision": 0.7804,
+        "Recall": 0.7799,
+        "F1": 0.7801
+      },
+      "karisiklik_matrisi": [
+        [
+          7964,
+          1326,
+          186
+        ],
+        [
+          1451,
+          6069,
+          1293
+        ],
+        [
+          258,
+          1453,
+          7324
+        ]
+      ]
+    },
+    {
+      "temsil": "BoW",
+      "model": "SVM (LinearSVC)",
+      "dosya": "bow_svm.joblib",
+      "test_skorlari": {
+        "Accuracy": 0.7801,
+        "Precision": 0.7784,
+        "Recall": 0.7782,
+        "F1": 0.7782
+      },
+      "karisiklik_matrisi": [
+        [
+          8008,
+          1265,
+          203
+        ],
+        [
+          1524,
+          6001,
+          1288
+        ],
+        [
+          284,
+          1445,
+          7306
+        ]
+      ]
+    }
+  ],
   "etkili_kelimeler": {
     "olumlu": [
       "harik",
