@@ -91,6 +91,79 @@ def tahmin_tablosu(model, metinler):
 
 
 
+def kelime_katkilari(metin):
+    """
+    Her kelimenin, en iyi modelin (TF-IDF + Lojistik Regresyon) kararına katkısı.
+    Katkı = kelimenin TF-IDF değeri x modelin o kelimeye verdiği ağırlık.
+    Ağırlıklardan üç sınıfın ortalaması çıkarılır; böylece kelimenin hangi sınıfa
+    DİĞERLERİNE GÖRE daha çok ittiği bulunur. İkili gruplarda ("hiç beğenmedik")
+    katkı iki kelimeye eşit bölünür.
+    Döndürür: [(kelime, sınıf ya da None, güç), ...]
+    """
+    pipe = modeli_yukle(en_iyi["dosya"])
+    vekt, model = pipe.named_steps["temsil"], pipe.named_steps["model"]
+    agirlik = model.coef_ - model.coef_.mean(axis=0)          # (3 sınıf x özellik)
+    siniflar = list(model.classes_)
+
+    ham = tokenize(temizle(metin))
+    # her orijinal kelimenin modele giden hâli (stop word ise None)
+    islenmis = []
+    for i, t in enumerate(ham):
+        if t in STOP_WORDS or len(t) <= 1:
+            continue
+        islenmis.append((i, kok_bul([t])[0]))
+    katki = [[0.0, 0.0, 0.0] for _ in ham]
+    if islenmis:
+        x = vekt.transform([" ".join(k for _, k in islenmis)])
+        sozluk = vekt.vocabulary_
+        parcalar = [([i], k) for i, k in islenmis]
+        parcalar += [([a[0], b[0]], f"{a[1]} {b[1]}") for a, b in zip(islenmis, islenmis[1:])]
+        for indeksler, ifade in parcalar:
+            j = sozluk.get(ifade)
+            if j is None:
+                continue
+            for c in range(3):
+                deger = x[0, j] * agirlik[c, j] / len(indeksler)
+                for i in indeksler:
+                    katki[i][c] += deger
+    sonuc = []
+    for t, k in zip(ham, katki):
+        c = max(range(3), key=lambda c: k[c])
+        sonuc.append((t, siniflar[c] if k[c] > 0.02 else None, k[c]))
+    return sonuc
+
+
+def renkli_metin(metin):
+    """Kelimeleri, modeli ittikleri sınıfın rengiyle boyayan HTML."""
+    parcalar = kelime_katkilari(metin)
+    en_buyuk = max([g for _, s, g in parcalar if s] or [1])
+    rgb = {"olumlu": "42,157,143", "notr": "141,153,174", "olumsuz": "231,111,81"}
+    html = []
+    for kelime, sinif, guc in parcalar:
+        if sinif is None:
+            html.append(f'<span class="kelime" style="color:#8a949c">{kelime}</span>')
+        else:
+            opak = 0.25 + 0.75 * min(guc / en_buyuk, 1)
+            html.append(f'<span class="kelime" style="background:rgba({rgb[sinif]},{opak:.2f});'
+                        f'color:{"white" if opak > .55 else "#1d2b36"}" title="{sinif} yönüne itiyor">{kelime}</span>')
+    aciklama = ('<div class="renk-aciklama"><span style="background:#2a9d8f"></span>olumluya iten '
+                '<span style="background:#8d99ae"></span>nötre iten <span style="background:#e76f51"></span>olumsuza iten '
+                '<span style="background:#e5e8eb"></span>etkisiz (stop word ya da modelin bilmediği kelime) · '
+                'renk koyulaştıkça etki artar</div>')
+    return f'<div class="renkli-metin">{" ".join(html)}</div>{aciklama}'
+
+
+@st.cache_data
+def test_ornekleri_yukle():
+    return pd.read_csv(SONUC / "test_ornekleri.csv")
+
+
+def ozet_kartlari(kartlar):
+    """Sekme başındaki özet kartları: [(büyük değer, açıklama), ...]"""
+    icerik = "".join(f'<div class="ozet"><b>{d}</b><span>{a}</span></div>' for d, a in kartlar)
+    st.markdown(f'<div class="ozetler">{icerik}</div>', unsafe_allow_html=True)
+
+
 # --------------------------------------------------------------- Görünüm (CSS)
 st.markdown("""
 <style>
@@ -114,7 +187,21 @@ st.markdown("""
 .stTabs [aria-selected="true"] {background: #2a9d8f; color: white;}
 [data-testid="stMetric"] {background: #f3f6f8; border-radius: 12px; padding: .8rem 1rem;}
 footer {visibility: hidden;}
-@media (max-width: 800px) {.kartlar {grid-template-columns: repeat(2, 1fr);} .hero h1 {font-size: 1.7rem;}}
+html, body, [data-testid="stMarkdownContainer"] p, [data-testid="stMarkdownContainer"] li {font-size: 1.04rem;}
+h2 {font-size: 1.9rem !important;} h3 {font-size: 1.35rem !important;}
+.ozetler {display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .8rem; margin: .3rem 0 1.2rem 0;}
+.ozet {background: #f3f6f8; border-left: 5px solid #2a9d8f; border-radius: 12px; padding: .8rem 1rem;}
+.ozet b {display: block; font-size: 1.55rem; color: #264653;}
+.ozet span {font-size: .88rem; color: #5b6b77;}
+.renkli-metin {font-size: 1.25rem; line-height: 2.3rem; padding: .6rem .2rem;}
+.kelime {padding: .15rem .45rem; border-radius: 7px; margin-right: .1rem; white-space: nowrap;}
+.renk-aciklama {font-size: .8rem; color: #5b6b77; margin-top: .2rem;}
+.renk-aciklama span {display: inline-block; width: .8rem; height: .8rem; border-radius: 3px; margin: 0 .25rem 0 .6rem;
+                     vertical-align: middle;}
+.rastgele {background: #f3f6f8; border-radius: 14px; padding: 1rem 1.3rem; font-size: 1.15rem;}
+@media (max-width: 800px) {.kartlar {grid-template-columns: repeat(2, 1fr);} .hero h1 {font-size: 1.6rem;}
+  .hero {padding: 1.4rem 1.3rem;} .kart b {font-size: 1.4rem;} .renkli-metin {font-size: 1.05rem;}
+  .stTabs [data-baseweb="tab"] {padding: .45rem .6rem; font-size: .85rem;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -152,11 +239,15 @@ def ust_kisim():
                             f'<span style="font-weight:400;font-size:1rem">· %{s[t] * 100:.0f} olasılık</span></div>',
                             unsafe_allow_html=True)
                 st.caption(" · ".join(f"{EMOJI[k]} {k} %{s[k] * 100:.0f}" for k in SIRA))
+        if yorum.strip():
+            st.markdown("**Model hangi kelimeye baktı?**")
+            st.markdown(renkli_metin(yorum), unsafe_allow_html=True)
 
 # ================================================================ ANA SAYFA
 # ================================================================ 1
 def bolum_1():
     st.header("1. Problem ve amaç")
+    ozet_kartlari([("150.000", "Türkçe ürün yorumu"), ("3 sınıf", "olumlu · nötr · olumsuz"), ("Denetimli", "öğrenme türü"), ("Saniyeler", "binlerce yorumun analiz süresi")])
     sol, sag = st.columns([3, 2])
     with sol:
         st.subheader("Problem")
@@ -187,6 +278,7 @@ def bolum_1():
 # ================================================================ 2
 def bolum_2():
     st.header("2. Veri seti")
+    ozet_kartlari([("150.000", "toplam yorum"), ("50.000", "her sınıftan eşit"), ("3", "sütun: id, etiket, yorum"), ("2023", "yayın yılı (J. of Inf. Science)")])
     k = st.columns(4)
     k[0].metric("Toplam yorum", "150.000")
     k[1].metric("😊 Olumlu", "50.000")
@@ -223,6 +315,7 @@ sınıflar dengeli (her sınıftan eşit sayıda), bu yüzden model bir sınıfa
 # ================================================================ 3
 def bolum_3():
     st.header("3. Metin temizleme ve ön işleme")
+    ozet_kartlari([("13.381", "silinen yorum"), ("136.619", "kalan temiz yorum"), ("1.050", "çelişkili etiketli metin"), ("5 adım", "metin temizleme")])
     t = site["temizlik"]
     st.subheader("A) Eksik, hatalı ve tekrar eden veriler")
     k = st.columns(5)
@@ -261,6 +354,7 @@ def bolum_3():
 # ================================================================ 4
 def bolum_4():
     st.header("4. Kelime sıklıkları, metin uzunlukları ve dağılımlar")
+    ozet_kartlari([(f"{site['sozluk']['ham']:,}".replace(",", "."), "farklı kelime"), ("9-11", "medyan kelime sayısı"), ("“çok”", "en sık kelime"), ("%32-35", "sınıf oranları (dengeli)")])
     yorumlar_df = ornek_yorumlari_yukle()
 
     # ---------------- Filtre çubuğu (tüm bölümü etkiler)
@@ -393,6 +487,7 @@ def bolum_4():
 # ================================================================ 5
 def bolum_5():
     st.header("5. Tokenization, stop words, stemming")
+    ozet_kartlari([(str(len(STOP_WORDS)), "stop word"), (f"%{(1 - site['sozluk']['stemming_sonrasi'] / site['sozluk']['ham']) * 100:.0f}", "stemming ile küçülen sözlük"), ("5+ harf", "kök bulma uygulanan kelimeler"), ("Korundu", "değil · yok · hiç · ama")])
     c = st.columns(3)
     with c[0]:
         st.subheader("✂️ Tokenization")
@@ -447,6 +542,7 @@ def bolum_5():
 # ================================================================ 6
 def bolum_6():
     st.header("6. Metinlerin sayısal temsili (BoW / TF-IDF)")
+    ozet_kartlari([("2", "temsil: BoW ve TF-IDF"), ("100.000", "özellik (kelime + ikili)"), ("(1, 2)", "n-gram aralığı"), ("min_df=3", "nadir ifadeler atıldı")])
     st.write("Makine öğrenmesi modelleri metni değil **sayıyı** anlar. Her yorum, sözlükteki her kelime "
              "için bir sayı içeren uzun bir vektöre dönüştürülür. İki yöntem karşılaştırıldı:")
     c1, c2 = st.columns(2)
@@ -491,6 +587,7 @@ def bolum_6():
 # ================================================================ 7
 def bolum_7():
     st.header("7. Algoritmalar")
+    ozet_kartlari([("3", "algoritma"), ("6", "model (2 × 3)"), ("109.295", "eğitim yorumu (%80)"), ("27.324", "test yorumu (%20)")])
     k = st.columns(3)
     k[0].metric("Eğitim verisi (%80)", f"{bilgi['egitim_boyutu']:,}".replace(",", "."))
     k[1].metric("Test verisi (%20)", f"{bilgi['test_boyutu']:,}".replace(",", "."))
@@ -532,6 +629,7 @@ tahmin = pipe.predict(test_metinleri)             # test""", language="python")
 # ================================================================ 8
 def bolum_8():
     st.header("8. Performans ölçütleri ve model karşılaştırması")
+    ozet_kartlari([(f"%{en_iyi_skor['Accuracy'] * 100:.1f}", "en iyi doğruluk"), (f"{en_iyi_skor['F1']:.3f}", "en iyi macro F1"), (f"{sum(v['auc'] for v in bilgi['modeller'][0]['roc'].values()) / 3:.3f}", "ortalama ROC-AUC"), ("Nötr", "en zor sınıf")])
     with st.expander("📖 Ölçütler ne anlama geliyor?"):
         st.markdown("""
 | Ölçüt | Formül | Soru |
@@ -647,6 +745,7 @@ def bolum_8():
 # ================================================================ 9
 def bolum_9():
     st.header("9. Yeni metinlerde test")
+    ozet_kartlari([("6", "seçilebilir model"), ("1.500", "rastgele test yorumu"), ("Renkli", "kelime etkileri"), ("Anında", "tahmin")])
     st.write("Aşağıya veri setinde **olmayan** yeni yorumlar yazın. Model önce metni aynı ön işleme "
              "adımlarından geçirir, sonra her sınıfın olasılığını hesaplar.")
     hazir = {
@@ -658,7 +757,8 @@ def bolum_9():
     yorumlar = st.text_area("Yorum(lar), her satıra bir tane:", hazir[secili], height=120)
     metinler = [s for s in yorumlar.splitlines() if s.strip()]
 
-    sekme1, sekme2 = st.tabs(["🎯 Tek model ile tahmin", "⚖️ 6 modeli karşılaştır"])
+    sekme1, sekme2, sekme3 = st.tabs(["🎯 Tek model ile tahmin", "⚖️ 6 modeli karşılaştır",
+                                      "🎲 Rastgele gerçek yorum"])
     with sekme1:
         secim = st.selectbox("Model (varsayılan: en iyi model):", MODEL_ADLARI, index=0, key="model_9")
         m = bilgi["modeller"][MODEL_ADLARI.index(secim)]
@@ -677,6 +777,8 @@ def bolum_9():
                     color=alt.Color("sınıf", scale=RENK_OLCEGI, legend=None),
                     tooltip=["sınıf", alt.Tooltip("olasılık", format=".1%")]).properties(height=110),
                     width="stretch")
+                if m["dosya"] == en_iyi["dosya"]:
+                    st.markdown(renkli_metin(metin), unsafe_allow_html=True)
                 with st.expander("Model bu yorumu nasıl gördü?"):
                     st.write("Modele giden metin:", on_isle(metin) or "(boş)")
                 st.divider()
@@ -691,10 +793,43 @@ def bolum_9():
             pivot = pd.DataFrame(satirlar).pivot(index="yorum", columns="model", values="tahmin")
             st.dataframe(pivot[MODEL_ADLARI].reindex(metinler), width="stretch")
             st.caption("Sütunlar test başarısına göre soldan sağa sıralı.")
+    with sekme3:
+        rastgele_yorum()
+
+def rastgele_yorum():
+    """Test verisinden (modelin eğitimde görmediği) rastgele bir yorum çeker."""
+    ornekler = test_ornekleri_yukle()
+    st.write("Veri setinin **test kısmından** rastgele bir gerçek müşteri yorumu çekilir. Model bu yorumu "
+             "eğitimde hiç görmedi; tahmini, yorumun gerçek etiketiyle karşılaştırılır.")
+    c1, c2 = st.columns([1, 3])
+    sinif_f = c1.selectbox("Sınıf", ["hepsi"] + SIRA, key="rast_sinif",
+                           format_func=lambda s: "🎲 hepsi" if s == "hepsi" else f"{EMOJI[s]} {s}")
+    if c1.button("🎲 Yeni yorum getir", type="primary", key="rast_btn") or "rast_i" not in st.session_state:
+        havuz = ornekler if sinif_f == "hepsi" else ornekler[ornekler["etiket"] == sinif_f]
+        st.session_state["rast_i"] = int(havuz.sample(1).index[0])
+        yeni = ornekler.loc[st.session_state["rast_i"]]
+        skor = st.session_state.setdefault("rast_skor", [0, 0])   # [doğru, toplam]
+        skor[0] += int(yeni["etiket"] == yeni["tahmin"])
+        skor[1] += 1
+    r = ornekler.loc[st.session_state["rast_i"]]
+    dogru = r["etiket"] == r["tahmin"]
+    with c2:
+        st.markdown(f'<div class="rastgele">“{r["yorum"]}”</div>', unsafe_allow_html=True)
+        k = st.columns(3)
+        k[0].metric("Gerçek etiket", f"{EMOJI[r['etiket']]} {r['etiket']}")
+        k[1].metric("Modelin tahmini", f"{EMOJI[r['tahmin']]} {r['tahmin']}",
+                    f"%{r['p_' + r['tahmin']] * 100:.0f} olasılık")
+        k[2].metric("Sonuç", "✅ Doğru" if dogru else "❌ Yanlış")
+        st.markdown(renkli_metin(r["yorum"]), unsafe_allow_html=True)
+    d, t = st.session_state.get("rast_skor", [0, 0])
+    if t:
+        c1.metric("Bu oturumdaki skor", f"{d} / {t}", f"%{d / t * 100:.0f}")
+
 
 # ================================================================ 10
 def bolum_10():
     st.header("10. Sonuçların görselleştirilmesi ve yorumlanması")
+    ozet_kartlari([("TF-IDF + LR", "en iyi model"), (f"%{en_iyi_skor['Accuracy'] * 100:.1f}", "doğruluk"), ("%2-3", "olumlu ↔ olumsuz karışma"), ("%90+", "eminse neredeyse hep doğru")])
     st.subheader("A) Model hangi kelimelere bakıyor?")
     c1, c2 = st.columns([1, 3])
     sinif = c1.radio("Sınıf", SIRA, key="etkili_sinif", format_func=lambda s: f"{EMOJI[s]} {s}")

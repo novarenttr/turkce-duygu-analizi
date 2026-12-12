@@ -212,6 +212,13 @@ def main():
     plt.savefig(GRAFIK / "5_model_karsilastirma.png", dpi=150)
     plt.close()
 
+    # Sitedeki "rastgele gerçek yorum" butonu için: en iyi modelin TEST verisinden
+    # 1500 yorum için tahmini (model bu yorumları eğitimde görmedi, sonuç dürüst)
+    olas = en_iyi_pipe.predict_proba(test["islenmis"])
+    test_ornek = test[["yorum", "etiket"]].assign(
+        tahmin=en_iyi_tahmin, **{f"p_{s}": olas[:, i].round(3) for i, s in enumerate(en_iyi_pipe.classes_)})
+    test_ornek.sample(1500, random_state=5).to_csv(SONUC / "test_ornekleri.csv", index=False)
+
     # ------------------------------------------------ Grafik: karışıklık matrisi
     cm = confusion_matrix(test["etiket"], en_iyi_tahmin, labels=SIRA)
     fig, eks = plt.subplots(1, 2, figsize=(12, 4.5))
