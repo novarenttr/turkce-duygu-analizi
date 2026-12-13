@@ -40,10 +40,11 @@ outputs/results/             tablolar ve özetler
 ```bash
 pip install -r requirements.txt
 python src/eda.py               # 1) temizleme + EDA          (~1 dk)
-python src/model_egitimi.py     # 2) model eğitimi             (~2 dk)
-python src/tahmin.py            # 3) örnek yeni yorumlar
+python src/model_egitimi.py     # 2) model eğitimi             (~5 dk)
+python src/rapor_grafikleri.py  # 3) rapordaki ek grafikler
+python src/tahmin.py            # 4) örnek yeni yorumlar
 python src/tahmin.py "kargo geç geldi ama ürün güzel"
-streamlit run app.py            # 4) web sitesi -> http://localhost:8501
+streamlit run app.py            # 5) web sitesi -> http://localhost:8501
 ```
 
 ## Ücretsiz siteye yükleme (Streamlit Community Cloud)
