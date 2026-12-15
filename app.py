@@ -59,13 +59,13 @@ st.set_page_config(page_title="Türkçe Duygu Analizi", page_icon="💬", layout
 def bilgileri_yukle():
     bilgi = json.loads((KOK / "models" / "model_bilgisi.json").read_text(encoding="utf-8"))
     site = json.loads((SONUC / "site_verisi.json").read_text(encoding="utf-8"))
-    tablo = pd.read_csv(SONUC / "model_karsilastirma.csv")
+    tablo = pd.read_csv(SONUC / "model_karsilastirma.csv", encoding="utf-8-sig")
     return bilgi, site, tablo
 
 
 @st.cache_data
 def ornek_yorumlari_yukle():
-    return pd.read_csv(SONUC / "ornek_yorumlar.csv")
+    return pd.read_csv(SONUC / "ornek_yorumlar.csv", encoding="utf-8-sig")
 
 
 @st.cache_resource   # her model bir kere yüklenir, her tıklamada tekrar yüklenmez
@@ -155,7 +155,7 @@ def renkli_metin(metin):
 
 @st.cache_data
 def test_ornekleri_yukle():
-    return pd.read_csv(SONUC / "test_ornekleri.csv")
+    return pd.read_csv(SONUC / "test_ornekleri.csv", encoding="utf-8-sig")
 
 
 def ozet_kartlari(kartlar):
@@ -907,7 +907,7 @@ MAKS_SATIR = 30_000   # Streamlit Cloud'un belleği sınırlı; büyük dosyalar
 
 def csv_oku(icerik: bytes) -> pd.DataFrame:
     """Ayırıcıyı (virgül, noktalı virgül, sekme) ve kodlamayı otomatik bulur."""
-    for kodlama in ["utf-8", "utf-8-sig", "cp1254", "latin-1"]:
+    for kodlama in ["utf-8-sig", "cp1254", "latin-1"]:
         try:
             return pd.read_csv(io.BytesIO(icerik), sep=None, engine="python", encoding=kodlama)
         except (UnicodeDecodeError, pd.errors.ParserError):
@@ -980,7 +980,7 @@ def bolum_11():
     c1, c2 = st.columns([3, 1])
     dosya = c1.file_uploader("CSV dosyası (bir metin sütunu ve isteğe bağlı bir etiket sütunu)", type=["csv", "txt"],
                              key="kendi_csv")
-    c2.download_button("📄 Örnek CSV indir", ornek.to_csv(index=False).encode("utf-8"), "ornek_veri.csv", "text/csv")
+    c2.download_button("📄 Örnek CSV indir", ornek.to_csv(index=False).encode("utf-8-sig"), "ornek_veri.csv", "text/csv")
     c2.caption("Etiketler herhangi bir şey olabilir: olumlu/olumsuz, 1-5 yıldız, spam/normal ...")
     if dosya is None:
         st.info("Dosya yüklenmedi. Denemek için sağdaki örnek CSV'yi indirip yükleyebilirsiniz.")
@@ -1021,7 +1021,7 @@ def bolum_11():
                         .update_layout(height=320, margin=dict(t=10, b=10)), width="stretch")
         filtre = c2.multiselect("Göster", SIRA, default=SIRA, key="k_tahmin_f")
         c2.dataframe(sonuc[sonuc["tahmin"].isin(filtre)].round(3), hide_index=True, width="stretch", height=280)
-        st.download_button("⬇️ Sonuçları indir (CSV)", sonuc.to_csv(index=False).encode("utf-8"),
+        st.download_button("⬇️ Sonuçları indir (CSV)", sonuc.to_csv(index=False).encode("utf-8-sig"),
                            "tahminler.csv", "text/csv")
         return
 

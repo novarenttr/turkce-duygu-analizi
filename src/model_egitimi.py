@@ -150,7 +150,7 @@ def main():
     GRAFIK.mkdir(parents=True, exist_ok=True)
     SONUC.mkdir(parents=True, exist_ok=True)
 
-    df = pd.read_csv(TEMIZ_VERI).dropna(subset=["islenmis"])
+    df = pd.read_csv(TEMIZ_VERI, encoding="utf-8-sig").dropna(subset=["islenmis"])
     print(f"Veri: {len(df)} yorum")
 
     # Eğitim / test bölmesi (stratify: her iki parçada sınıf oranları aynı)
@@ -180,7 +180,7 @@ def main():
                   f"Acc={skor['Accuracy']:.4f}  ({sure:.1f} sn)")
 
     tablo = pd.DataFrame(satirlar).sort_values("F1", ascending=False)
-    tablo.to_csv(SONUC / "model_karsilastirma.csv", index=False)
+    tablo.to_csv(SONUC / "model_karsilastirma.csv", index=False, encoding="utf-8-sig")
     print("\n", tablo.round(4).to_string(index=False))
 
     en_iyi = tablo.iloc[0]
@@ -217,7 +217,7 @@ def main():
     olas = en_iyi_pipe.predict_proba(test["islenmis"])
     test_ornek = test[["yorum", "etiket"]].assign(
         tahmin=en_iyi_tahmin, **{f"p_{s}": olas[:, i].round(3) for i, s in enumerate(en_iyi_pipe.classes_)})
-    test_ornek.sample(1500, random_state=5).to_csv(SONUC / "test_ornekleri.csv", index=False)
+    test_ornek.sample(1500, random_state=5).to_csv(SONUC / "test_ornekleri.csv", index=False, encoding="utf-8-sig")
 
     # ------------------------------------------------ Grafik: karışıklık matrisi
     cm = confusion_matrix(test["etiket"], en_iyi_tahmin, labels=SIRA)
@@ -248,7 +248,7 @@ def main():
         {"Ön işleme": "Stemming VAR", **{k: en_iyi[k] for k in skor_ky}},
         {"Ön işleme": "Stemming YOK", **skor_ky},
     ])
-    stem_tablo.to_csv(SONUC / "stemming_deneyi.csv", index=False)
+    stem_tablo.to_csv(SONUC / "stemming_deneyi.csv", index=False, encoding="utf-8-sig")
     print("Stemming deneyi:\n", stem_tablo.round(4).to_string(index=False))
 
     # ------------------------------------------------ En etkili kelimeler

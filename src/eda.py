@@ -49,7 +49,7 @@ def main():
     SONUC.mkdir(parents=True, exist_ok=True)
 
     # ---------------------------------------------------------------- 1. Okuma
-    df = pd.read_csv(HAM_VERI)
+    df = pd.read_csv(HAM_VERI, encoding="utf-8-sig")
     yaz(f"Ham veri boyutu: {df.shape[0]} satır, {df.shape[1]} sütun {list(df.columns)}")
     df = df.rename(columns={"review": "yorum", "score": "etiket"})
     df["etiket"] = df["etiket"].map(ETIKET)
@@ -81,7 +81,7 @@ def main():
     df["islenmis_kok_yok"] = df["yorum"].apply(lambda m: on_isle(m, stemming=False))
     df = df[df["islenmis"].str.len() > 0]
     df[["yorum", "etiket", "temiz", "islenmis", "islenmis_kok_yok"]].to_csv(
-        TEMIZ_VERI, index=False)
+        TEMIZ_VERI, index=False, encoding="utf-8-sig")
     yaz(f"Ön işleme sonrası kalan yorum: {len(df)}  -> {TEMIZ_VERI.name} kaydedildi")
 
     # ------------------------------------------------------ 4. Sınıf dağılımı
@@ -191,7 +191,7 @@ def main():
 
     # Sitedeki "yorum gezgini" için her sınıftan 3000 rastgele yorum
     df.groupby("etiket").sample(3000, random_state=7)[["etiket", "yorum", "kelime_sayisi"]] \
-        .to_csv(SONUC / "ornek_yorumlar.csv", index=False)
+        .to_csv(SONUC / "ornek_yorumlar.csv", index=False, encoding="utf-8-sig")
 
     site = {
         "bigram": bigram,

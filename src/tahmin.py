@@ -62,5 +62,5 @@ if __name__ == "__main__":
     print(sonuc.to_string(index=False))
     if not sys.argv[1:]:
         cikti = KOK / "outputs" / "results" / "yeni_metin_tahminleri.csv"
-        sonuc.to_csv(cikti, index=False)
+        sonuc.to_csv(cikti, index=False, encoding="utf-8-sig")
         print(f"\nKaydedildi: {cikti}")
