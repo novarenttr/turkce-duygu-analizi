@@ -1,16 +1,16 @@
 """
-eda.py  -  Veri temizleme + Keşifsel Veri Analizi (EDA)
+kesifsel_analiz.py  -  Veri temizleme + Keşifsel Veri Analizi (EDA)
 =======================================================
 
-Çalıştırma (proje klasöründen):   python src/eda.py
+Çalıştırma (proje klasöründen):   python kodlar/kesifsel_analiz.py
 
 Ne yapar?
-1. Ham veriyi (data/TRSAv1.csv) okur.
+1. Ham veriyi (veri/TRSAv1.csv) okur.
 2. Eksik, boş ve tekrar eden yorumları inceler ve temizler.
-3. Ön işleme uygular (on_isleme.py) ve sonucu data/temiz_veri.csv olarak kaydeder.
-4. Grafikler çizer (outputs/figures/):
+3. Ön işleme uygular (on_isleme.py) ve sonucu veri/temiz_veri.csv olarak kaydeder.
+4. Grafikler çizer (ciktilar/grafikler/):
    - sınıf dağılımı, metin uzunlukları, en sık kelimeler, kelime bulutları
-5. Sayısal özeti outputs/results/eda_ozet.txt dosyasına yazar.
+5. Sayısal özeti ciktilar/sonuclar/kesifsel_analiz_ozeti.txt dosyasına yazar.
 """
 
 from collections import Counter
@@ -26,10 +26,10 @@ from wordcloud import WordCloud
 from on_isleme import on_isle, stop_word_cikar, temizle, tokenize
 
 KOK = Path(__file__).resolve().parent.parent      # proje ana klasörü
-HAM_VERI = KOK / "data" / "TRSAv1.csv"
-TEMIZ_VERI = KOK / "data" / "temiz_veri.csv"
-GRAFIK = KOK / "outputs" / "figures"
-SONUC = KOK / "outputs" / "results"
+HAM_VERI = KOK / "veri" / "TRSAv1.csv"
+TEMIZ_VERI = KOK / "veri" / "temiz_veri.csv"
+GRAFIK = KOK / "ciktilar" / "grafikler"
+SONUC = KOK / "ciktilar" / "sonuclar"
 
 # İngilizce etiketleri Türkçeye çeviriyoruz
 ETIKET = {"Positive": "olumlu", "Negative": "olumsuz", "Neutral": "notr"}
@@ -218,10 +218,10 @@ def main():
         "ornekler": ornekler,
     }
     import json
-    (SONUC / "site_verisi.json").write_text(json.dumps(
+    (SONUC / "ozet_veriler.json").write_text(json.dumps(
         site, ensure_ascii=False, default=str), encoding="utf-8")
 
-    (SONUC / "eda_ozet.txt").write_text("\n".join(ozet), encoding="utf-8")
+    (SONUC / "kesifsel_analiz_ozeti.txt").write_text("\n".join(ozet), encoding="utf-8")
     print("\nEDA tamamlandı. Grafikler:", GRAFIK)
 
 

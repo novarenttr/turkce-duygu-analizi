@@ -25,25 +25,25 @@ projesi ve bunu kullanan bir web sitesi (Streamlit).
 
 ## Klasör yapısı
 ```
-data/TRSAv1.csv              ham veri
-src/on_isleme.py             temizleme, tokenization, stop words, stemming
-src/eda.py                   veri temizliği + keşifsel veri analizi (grafikler)
-src/model_egitimi.py         BoW / TF-IDF x 3 algoritma = 6 model, karşılaştırma, kaydetme
-src/tahmin.py                yeni metinlerde tahmin
+veri/TRSAv1.csv              ham veri
+kodlar/on_isleme.py             temizleme, tokenization, stop words, stemming
+kodlar/kesifsel_analiz.py                   veri temizliği + keşifsel veri analizi (grafikler)
+kodlar/model_egitimi.py         BoW / TF-IDF x 3 algoritma = 6 model, karşılaştırma, kaydetme
+kodlar/tahmin.py                yeni metinlerde tahmin
 app.py                       web sitesi (Streamlit)
-models/                      kaydedilmiş 6 model + model_bilgisi.json (en iyisi hangisi)
-outputs/figures/             grafikler
-outputs/results/             tablolar ve özetler
+modeller/                      kaydedilmiş 6 model + model_bilgisi.json (en iyisi hangisi)
+ciktilar/grafikler/             grafikler
+ciktilar/sonuclar/             tablolar ve özetler
 ```
 
 ## Çalıştırma
 ```bash
 pip install -r requirements.txt
-python src/eda.py               # 1) temizleme + EDA          (~1 dk)
-python src/model_egitimi.py     # 2) model eğitimi             (~5 dk)
-python src/rapor_grafikleri.py  # 3) rapordaki ek grafikler
-python src/tahmin.py            # 4) örnek yeni yorumlar
-python src/tahmin.py "kargo geç geldi ama ürün güzel"
+python kodlar/kesifsel_analiz.py               # 1) temizleme + EDA          (~1 dk)
+python kodlar/model_egitimi.py     # 2) model eğitimi             (~5 dk)
+python kodlar/rapor_grafikleri.py  # 3) rapordaki ek grafikler
+python kodlar/tahmin.py            # 4) örnek yeni yorumlar
+python kodlar/tahmin.py "kargo geç geldi ama ürün güzel"
 streamlit run app.py            # 5) web sitesi -> http://localhost:8501
 ```
 

@@ -100,7 +100,7 @@ def on_isle(metin: str, stemming: bool = True) -> str:
 
 
 if __name__ == "__main__":
-    # Dosyayı tek başına çalıştırınca örnek gösterir:  python src/on_isleme.py
+    # Dosyayı tek başına çalıştırınca örnek gösterir:  python kodlar/on_isleme.py
     ornek = "Ürün ÇOK güzel ama kargo 5 gün sürdü 😡 www.ornek.com"
     print("Orijinal     :", ornek)
     print("Temizlenmiş  :", temizle(ornek))

@@ -11,11 +11,11 @@ Sekmelerde projenin 10 adımı sırayla anlatılır (problem, veri, temizleme, E
 Her bölüm bir fonksiyondur (bolum_1, bolum_2 ...); en alttaki SAYFA DÜZENİ
 kısmı hangi bölümün hangi sekmede görüneceğini belirler.
 
-Site, ağır hesapları kendisi yapmaz. src/eda.py ve src/model_egitimi.py
+Site, ağır hesapları kendisi yapmaz. kodlar/kesifsel_analiz.py ve kodlar/model_egitimi.py
 çalışınca ürettikleri dosyaları okur:
-  outputs/results/site_verisi.json   (EDA özetleri, örnek yorumlar)
-  models/model_bilgisi.json          (6 modelin skorları, hatalı örnekler)
-  models/*.joblib                    (eğitilmiş 6 model)
+  ciktilar/sonuclar/ozet_veriler.json   (EDA özetleri, örnek yorumlar)
+  modeller/model_bilgisi.json          (6 modelin skorları, hatalı örnekler)
+  modeller/*.joblib                    (eğitilmiş 6 model)
 """
 
 import io
@@ -40,11 +40,11 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
 KOK = Path(__file__).resolve().parent
-sys.path.append(str(KOK / "src"))   # src klasöründeki kodları kullanabilmek için
+sys.path.append(str(KOK / "kodlar"))   # kodlar klasöründeki kodları kullanabilmek için
 from on_isleme import STOP_WORDS, kok_bul, on_isle, stop_word_cikar, temizle, tokenize  # noqa: E402
 
-GRAFIK = KOK / "outputs" / "figures"
-SONUC = KOK / "outputs" / "results"
+GRAFIK = KOK / "ciktilar" / "grafikler"
+SONUC = KOK / "ciktilar" / "sonuclar"
 SIRA = ["olumlu", "notr", "olumsuz"]
 EMOJI = {"olumlu": "😊", "notr": "😐", "olumsuz": "😞"}
 RENK = {"olumlu": "#2a9d8f", "notr": "#8d99ae", "olumsuz": "#e76f51"}
@@ -57,8 +57,8 @@ st.set_page_config(page_title="Türkçe Duygu Analizi", page_icon="💬", layout
 # --------------------------------------------------------------- Yükleme
 @st.cache_data
 def bilgileri_yukle():
-    bilgi = json.loads((KOK / "models" / "model_bilgisi.json").read_text(encoding="utf-8"))
-    site = json.loads((SONUC / "site_verisi.json").read_text(encoding="utf-8"))
+    bilgi = json.loads((KOK / "modeller" / "model_bilgisi.json").read_text(encoding="utf-8"))
+    site = json.loads((SONUC / "ozet_veriler.json").read_text(encoding="utf-8"))
     tablo = pd.read_csv(SONUC / "model_karsilastirma.csv", encoding="utf-8-sig")
     return bilgi, site, tablo
 
@@ -70,7 +70,7 @@ def ornek_yorumlari_yukle():
 
 @st.cache_resource   # her model bir kere yüklenir, her tıklamada tekrar yüklenmez
 def modeli_yukle(dosya):
-    return joblib.load(KOK / "models" / dosya)
+    return joblib.load(KOK / "modeller" / dosya)
 
 
 bilgi, site, tablo = bilgileri_yukle()

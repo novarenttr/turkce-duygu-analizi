@@ -3,8 +3,8 @@ tahmin.py  -  Eğitilmiş modelle YENİ metinlerin duygusunu tahmin etme
 =====================================================================
 
 Kullanım (proje klasöründen):
-    python src/tahmin.py                          -> hazır örnek cümleleri dener
-    python src/tahmin.py "kargo çok geç geldi"    -> kendi cümleni dener
+    python kodlar/tahmin.py                          -> hazır örnek cümleleri dener
+    python kodlar/tahmin.py "kargo çok geç geldi"    -> kendi cümleni dener
 
 Sunumda hoca "yeni bir cümleyle dene" derse bu dosya ya da web sitesi kullanılır.
 """
@@ -20,7 +20,7 @@ from on_isleme import on_isle
 
 KOK = Path(__file__).resolve().parent.parent
 # Hangi modelin en iyi olduğu model_egitimi.py tarafından bu dosyaya yazılır
-BILGI = json.loads((KOK / "models" / "model_bilgisi.json").read_text(encoding="utf-8"))
+BILGI = json.loads((KOK / "modeller" / "model_bilgisi.json").read_text(encoding="utf-8"))
 
 # Veri setinde OLMAYAN, bizim yazdığımız yeni örnek yorumlar
 ORNEKLER = [
@@ -36,9 +36,9 @@ ORNEKLER = [
 
 
 def modeli_yukle(dosya=None):
-    """dosya verilmezse en iyi model yüklenir. Diğerleri için models/ klasörüne bakın,
+    """dosya verilmezse en iyi model yüklenir. Diğerleri için modeller/ klasörüne bakın,
     örn: modeli_yukle("bow_naive_bayes.joblib")"""
-    return joblib.load(KOK / "models" / (dosya or BILGI["en_iyi"]["dosya"]))
+    return joblib.load(KOK / "modeller" / (dosya or BILGI["en_iyi"]["dosya"]))
 
 
 def tahmin_et(model, metinler):
@@ -61,6 +61,6 @@ if __name__ == "__main__":
     pd.set_option("display.max_colwidth", 70)
     print(sonuc.to_string(index=False))
     if not sys.argv[1:]:
-        cikti = KOK / "outputs" / "results" / "yeni_metin_tahminleri.csv"
+        cikti = KOK / "ciktilar" / "sonuclar" / "yeni_metin_tahminleri.csv"
         sonuc.to_csv(cikti, index=False, encoding="utf-8-sig")
         print(f"\nKaydedildi: {cikti}")

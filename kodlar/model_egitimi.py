@@ -2,10 +2,10 @@
 model_egitimi.py  -  Metin temsili + model eğitimi + karşılaştırma
 ==================================================================
 
-Çalıştırma (önce eda.py çalışmış olmalı):   python src/model_egitimi.py
+Çalıştırma (önce kesifsel_analiz.py çalışmış olmalı):   python kodlar/model_egitimi.py
 
 Ne yapar?
-1. data/temiz_veri.csv dosyasını okur (eda.py üretir).
+1. veri/temiz_veri.csv dosyasını okur (kesifsel_analiz.py üretir).
 2. Veriyi %80 eğitim / %20 test olarak böler (sınıf oranları korunur).
 3. Metinleri sayıya çevirmek için 2 yöntem dener:
      - Bag of Words (BoW)  : kelime kaç kez geçti?
@@ -17,8 +17,8 @@ Ne yapar?
    Toplam 2 x 3 = 6 model.
 5. Ek deney: en iyi model stemming OLMADAN da eğitilir (stemming işe yarıyor mu?).
 6. Accuracy, Precision, Recall, F1 hesaplar, tabloları ve grafikleri kaydeder.
-7. 6 modelin hepsini models/ klasörüne kaydeder (web sitesinde seçilebilsinler);
-   en iyisi models/model_bilgisi.json içinde belirtilir.
+7. 6 modelin hepsini modeller/ klasörüne kaydeder (web sitesinde seçilebilsinler);
+   en iyisi modeller/model_bilgisi.json içinde belirtilir.
 """
 
 import json
@@ -45,10 +45,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.svm import LinearSVC
 
 KOK = Path(__file__).resolve().parent.parent
-TEMIZ_VERI = KOK / "data" / "temiz_veri.csv"
-GRAFIK = KOK / "outputs" / "figures"
-SONUC = KOK / "outputs" / "results"
-MODEL_KLASORU = KOK / "models"
+TEMIZ_VERI = KOK / "veri" / "temiz_veri.csv"
+GRAFIK = KOK / "ciktilar" / "grafikler"
+SONUC = KOK / "ciktilar" / "sonuclar"
+MODEL_KLASORU = KOK / "modeller"
 
 
 def dosya_adi(temsil, model_adi):
@@ -327,7 +327,7 @@ def main():
             [["yorum", "etiket", "tahmin"]].to_dict("records"),
         "stemming_deneyi": stem_tablo.round(4).to_dict("records"),
     }
-    (KOK / "models" / "model_bilgisi.json").write_text(
+    (KOK / "modeller" / "model_bilgisi.json").write_text(
         json.dumps(bilgi, ensure_ascii=False, indent=2), encoding="utf-8")
 
 if __name__ == "__main__":

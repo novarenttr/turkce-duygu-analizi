@@ -2,9 +2,9 @@
 rapor_grafikleri.py  -  Rapor için ek grafikler
 ===============================================
 
-Çalıştırma (eda.py ve model_egitimi.py'den sonra):   python src/rapor_grafikleri.py
+Çalıştırma (kesifsel_analiz.py ve model_egitimi.py'den sonra):   python kodlar/rapor_grafikleri.py
 
-model_egitimi.py ve eda.py'nin kaydettiği sonuçlardan şu grafikleri çizer:
+model_egitimi.py ve kesifsel_analiz.py'nin kaydettiği sonuçlardan şu grafikleri çizer:
   8_roc_egrileri.png, 9_ogrenme_egrisi.png, 10_ikili_kelimeler.png, 11_guven_dagilimi.png
 """
 
@@ -16,12 +16,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 KOK = Path(__file__).resolve().parent.parent
-GRAFIK = KOK / "outputs" / "figures"
+GRAFIK = KOK / "ciktilar" / "grafikler"
 SIRA = ["olumlu", "notr", "olumsuz"]
 RENK = {"olumlu": "#2a9d8f", "notr": "#8d99ae", "olumsuz": "#e76f51"}
 
-bilgi = json.loads((KOK / "models" / "model_bilgisi.json").read_text(encoding="utf-8"))
-site = json.loads((KOK / "outputs" / "results" / "site_verisi.json").read_text(encoding="utf-8"))
+bilgi = json.loads((KOK / "modeller" / "model_bilgisi.json").read_text(encoding="utf-8"))
+site = json.loads((KOK / "ciktilar" / "sonuclar" / "ozet_veriler.json").read_text(encoding="utf-8"))
 en_iyi = bilgi["modeller"][0]
 
 # ROC ve precision-recall eğrileri (en iyi model)

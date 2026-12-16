@@ -1,5 +1,5 @@
-# eda.py her çalıştığında yeniden üretilir (47 MB, GitHub'a gerek yok)
-data/temiz_veri.csv
+# kesifsel_analiz.py her çalıştığında yeniden üretilir (47 MB, GitHub'a gerek yok)
+veri/temiz_veri.csv
 __pycache__/
 *.pyc
 .venv/
